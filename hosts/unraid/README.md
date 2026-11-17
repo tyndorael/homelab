@@ -180,6 +180,7 @@ On each Mac (optional): stop `.DS_Store` files on shares with `defaults write co
 - Containers run as `nobody:users` (`99:100`) with `UMASK=002`, matching Unraid share permissions.
 - In Sonarr/Radarr use `/data/media/...` as root folders and qBittorrent saves to `/data/torrents/...` — identical paths in every container, no remote path mappings needed.
 - Consider routing qBittorrent through a VPN container (e.g. gluetun) before using public trackers.
+- qBittorrent seeding limits (*Options → BitTorrent → Seeding Limits*), set 2026-11-17 so disk 1 can spin down: ratio **2.0**, or **7 days** seeding, or **1 day** inactive, then **Stop**. Stopped torrents keep their files (the media copies are hardlinks). Unlimited seeding read from disk 1 all day and kept it awake. In `qBittorrent.conf` these are `Session\GlobalMaxRatio`, `GlobalMaxSeedingMinutes`, `GlobalMaxInactiveSeedingMinutes` and `ShareLimitAction`; edit the file only while the container is stopped.
 - Back up `appdata` with the **Appdata Backup** plugin, or `scripts/backup.sh` (see [docs/backups.md](../../docs/backups.md)).
 
 ## Home Assistant OS VM
