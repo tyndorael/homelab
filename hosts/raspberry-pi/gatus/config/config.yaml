@@ -115,6 +115,10 @@ endpoints:
     group: 1. Web (via NPM)
     url: "https://ntfy.${DOMAIN}/v1/health"
     <<: *https
+  - name: UpSnap
+    group: 1. Web (via NPM)
+    url: "https://upsnap.${DOMAIN}/api/health"
+    <<: *https
 
   # --- Containers directly over the proxy network (tells NPM problems apart from app problems) ---
   - name: homepage
