@@ -37,6 +37,7 @@ pages:
               - immich-app/immich
               - dgtlmoon/changedetection.io
               - binwiederhier/ntfy
+              - seriousm4x/UpSnap
 
       - size: full
         widgets:
@@ -111,6 +112,9 @@ pages:
                 url: https://ntfy.${DOMAIN}
                 check-url: http://ntfy:8080/v1/health
                 icon: di:ntfy
+              - title: UpSnap
+                url: https://upsnap.${DOMAIN}
+                icon: di:upsnap
               - title: Cockpit
                 url: https://cockpit.${DOMAIN}
                 icon: di:cockpit

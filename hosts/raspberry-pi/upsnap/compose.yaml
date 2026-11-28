@@ -1,0 +1,40 @@
+# UpSnap — Wake-on-LAN web UI (upsnap.<domain>): wake, ping and shut down LAN machines (e.g. the GPU box).
+# Host networking is required: magic packets are LAN broadcasts and don't leave a Docker bridge.
+# It listens only on the `proxy` network gateway (like Cockpit), so NPM and Gatus reach it but the LAN doesn't.
+# Runs as 1000:1000 with no capabilities: pings are unprivileged (the Pi's net.ipv4.ping_group_range
+# already allows it) and WoL is a plain UDP broadcast.
+# Users, devices and settings live in ./data (PocketBase SQLite). The first visit creates the admin account.
+name: upsnap
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  upsnap:
+    image: ghcr.io/seriousm4x/upsnap:5.7.3
+    container_name: upsnap
+    restart: unless-stopped
+    network_mode: host
+    user: "${PUID:-1000}:${PGID:-1000}"
+    environment:
+      TZ: ${TZ:-UTC}                                          # cron schedules (scheduled wake/shutdown)
+      UPSNAP_HTTP_LISTEN: ${UPSNAP_LISTEN:-172.19.0.1:8090}   # proxy gateway; NPM -> http 172.19.0.1:8090
+      UPSNAP_PING_PRIVILEGED: "false"
+      UPSNAP_INTERVAL: "*/30 * * * * *"                       # device status ping every 30 s
+      UPSNAP_SCAN_RANGE: ${UPSNAP_SCAN_RANGE:-192.168.50.0/24}
+    volumes:
+      - ./data:/app/pb_data
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://$${UPSNAP_HTTP_LISTEN}/api/health || exit 1"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging: *logging

@@ -25,6 +25,7 @@ Runs the always-on, lightweight services: reverse proxy, Docker management and t
 | `dozzle` | 8086 | `https://logs.<domain>` |
 | `termix` (+ `guacd`) | 8087 | `https://termix.<domain>` |
 | `ntfy` | 8088 | `https://ntfy.<domain>` |
+| `upsnap` | 8090 (host network, `proxy` gateway only) | `https://upsnap.<domain>` |
 | `rustdesk` | 21115–21117 (host network) | RustDesk clients → `192.168.50.106` |
 | Cockpit (host, not a container) | 9090 | `https://cockpit.<domain>` |
 | `tailscale` | host network (41641/udp) | tailnet node `cyrene`, subnet router for `192.168.50.0/24` |
@@ -59,7 +60,7 @@ The Pi boots and runs everything from the microSD card, so the setup minimises w
 ## First start
 ```bash
 make network HOST=raspberry-pi                 # creates the shared `proxy` network (once)
-for s in nginx-proxy-manager portainer homepage glance gatus dozzle termix ntfy rustdesk adguard-home tailscale; do
+for s in nginx-proxy-manager portainer homepage glance gatus dozzle termix ntfy upsnap rustdesk adguard-home tailscale; do
   cp hosts/raspberry-pi/$s/.env.example hosts/raspberry-pi/$s/.env   # then edit each .env
 done
 make up HOST=raspberry-pi STACK=nginx-proxy-manager
@@ -70,6 +71,7 @@ make up HOST=raspberry-pi STACK=gatus
 make up HOST=raspberry-pi STACK=dozzle      # after creating dozzle/data/users.yml (see Monitoring & logs)
 make up HOST=raspberry-pi STACK=termix
 make up HOST=raspberry-pi STACK=ntfy         # then create the users (see Notifications)
+make up HOST=raspberry-pi STACK=upsnap       # then create the admin account (see Wake-on-LAN)
 make up HOST=raspberry-pi STACK=rustdesk
 hosts/raspberry-pi/host/cockpit/install.sh <domain>   # Cockpit on the host (see Server admin)
 make up HOST=raspberry-pi STACK=adguard-home
@@ -137,6 +139,17 @@ docker exec ntfy ntfy token add changedetection            # prints tk_…: past
   - iOS: Apple only delivers pushes through ntfy.sh, so the server sends ntfy.sh a "poll" hint (`NTFY_UPSTREAM_BASE_URL`, no message content) and the app then fetches the message from `ntfy.<domain>`.
 - **changedetection.io** (*Settings → Notifications*): `ntfys://ntfy.<domain>/alerts-shop?token=tk_…`. herta resolves `ntfy.<domain>` through AdGuard, so the traffic stays on the LAN.
 - **Test** from any LAN machine: `curl -H "Authorization: Bearer tk_…" -d "hello" https://ntfy.<domain>/alerts-shop`.
+
+## Wake-on-LAN (UpSnap)
+Added 2026-11-28. [UpSnap](https://github.com/seriousm4x/UpSnap) 5.7.3 (MIT) is a web UI to wake machines with Wake-on-LAN, see whether they are up (ping every 30 s), shut them down over SSH and schedule both with cron. Built for the GPU box, which stays off when idle.
+
+- **Host network** is required (magic packets are LAN broadcasts). It listens only on the `proxy` network gateway `172.19.0.1:8090` (same trick as Cockpit), so it is reachable from NPM and Gatus, not from the LAN. If the `proxy` network is ever recreated, update `UPSNAP_LISTEN` in `upsnap/.env` and NPM.
+- Runs as `1000:1000` with every capability dropped: unprivileged ping (allowed by the Pi's `net.ipv4.ping_group_range`), WoL is a plain UDP broadcast. Network scan still works, but without raw sockets it can't read MAC addresses; type them in.
+- State (users, devices) is PocketBase SQLite in `upsnap/data`, tiny and rarely written.
+- NPM proxy host: `upsnap.<domain>` → **http** `172.19.0.1:8090`, wildcard cert, *Force SSL*, *HTTP/2*, websockets on (live device status).
+- First start: `mkdir -p ~/homelab/hosts/raspberry-pi/upsnap/data && make up HOST=raspberry-pi STACK=upsnap`, then open `https://upsnap.<domain>` **right away** and create the admin account (the first visitor gets it).
+- Add a device: name, IP, MAC (`ip link` on the target) and netmask `255.255.255.0`. For shutdown, set a *shutdown command* such as `ssh -i /app/pb_data/ssh/id_ed25519 -o StrictHostKeyChecking=accept-new user@<ip> sudo systemctl poweroff`, with a dedicated key in `upsnap/data/ssh` and a sudoers rule limited to `systemctl poweroff`/`suspend` on the target.
+- The target needs WoL on: BIOS (*Wake on LAN* / *Power On by PCI-E*, *ErP* off) and the NIC (`ethtool <nic> | grep Wake-on` → `g`; persist with `wakeonlan: true` in netplan). Away from home, open UpSnap over Tailscale.
 
 ## Server admin
 - **Cockpit** (`cockpit.<domain>`) runs on the Pi **host** (Debian package, socket-activated: no RAM used until you open it). Log in with your Linux user. Installed and configured by [`host/cockpit/install.sh`](host/cockpit/install.sh): packages `cockpit`, `cockpit-networkmanager`, `cockpit-storaged` (no `cockpit-packagekit` — updates stay with apt/unattended-upgrades). It listens only on `127.0.0.1:9090` and the `proxy` network gateway (`172.19.0.1:9090`), never on the LAN. NPM proxy host: `cockpit.<domain>` → **https** `172.19.0.1:9090`, websockets on. If the `proxy` network is ever recreated, re-run the script (the gateway may change) and update NPM + `PROXY_GATEWAY` in `gatus/.env`.

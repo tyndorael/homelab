@@ -75,6 +75,12 @@
         description: Push notifications to the phones
         server: pi
         container: ntfy
+    - UpSnap:
+        icon: upsnap.png
+        href: https://upsnap.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Wake-on-LAN, wake and shut down LAN machines
+        server: pi
+        container: upsnap
     - Tailscale:
         icon: tailscale.png
         href: https://login.tailscale.com/admin/machines

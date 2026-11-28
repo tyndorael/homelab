@@ -157,6 +157,11 @@ endpoints:
     url: "http://ntfy:8080/v1/health"
     <<: *internal
     conditions: ["[STATUS] == 200", "[BODY].healthy == true"]
+  - name: upsnap (host network, via proxy gateway)
+    group: 2. Containers
+    url: "http://${PROXY_GATEWAY}:8090/api/health"
+    <<: *internal
+    conditions: ["[STATUS] == 200"]
   - name: cockpit (host, via proxy gateway)
     group: 2. Containers
     url: "https://${PROXY_GATEWAY}:9090/"
