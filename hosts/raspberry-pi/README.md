@@ -147,7 +147,11 @@ Added 2026-11-28. [UpSnap](https://github.com/seriousm4x/UpSnap) 5.7.3 (MIT) is 
 - Runs as `1000:1000` with every capability dropped: unprivileged ping (allowed by the Pi's `net.ipv4.ping_group_range`), WoL is a plain UDP broadcast. Network scan still works, but without raw sockets it can't read MAC addresses; type them in.
 - State (users, devices) is PocketBase SQLite in `upsnap/data`, tiny and rarely written.
 - NPM proxy host: `upsnap.<domain>` → **http** `172.19.0.1:8090`, wildcard cert, *Force SSL*, *HTTP/2*, websockets on (live device status).
-- First start: `mkdir -p ~/homelab/hosts/raspberry-pi/upsnap/data && make up HOST=raspberry-pi STACK=upsnap`, then open `https://upsnap.<domain>` **right away** and create the admin account (the first visitor gets it).
+- First start: `mkdir -p ~/homelab/hosts/raspberry-pi/upsnap/data && make up HOST=raspberry-pi STACK=upsnap`, then create the PocketBase superuser (the login). UpSnap ignores CLI commands while `UPSNAP_HTTP_LISTEN` is set (it tries to serve again: *address already in use*), so clear it for the exec; the password is read silently:
+  ```bash
+  read -rs -p "UpSnap password: " PW; echo
+  docker exec -e UPSNAP_HTTP_LISTEN= upsnap /app/upsnap superuser upsert <you@example.com> "$PW"; unset PW
+  ```
 - Add a device: name, IP, MAC (`ip link` on the target) and netmask `255.255.255.0`. For shutdown, set a *shutdown command* such as `ssh -i /app/pb_data/ssh/id_ed25519 -o StrictHostKeyChecking=accept-new user@<ip> sudo systemctl poweroff`, with a dedicated key in `upsnap/data/ssh` and a sudoers rule limited to `systemctl poweroff`/`suspend` on the target.
 - The target needs WoL on: BIOS (*Wake on LAN* / *Power On by PCI-E*, *ErP* off) and the NIC (`ethtool <nic> | grep Wake-on` → `g`; persist with `wakeonlan: true` in netplan). Away from home, open UpSnap over Tailscale.
 
