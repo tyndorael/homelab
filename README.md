@@ -9,13 +9,13 @@ Docker Compose definitions for a small homelab, one folder per stack, all state 
 |---|---|---|
 | [Raspberry Pi 4 · 8 GB · microSD](hosts/raspberry-pi/README.md) | Edge / control | `nginx-proxy-manager`, `portainer`, `homepage`, `glance`, `gatus`, `dozzle`, `termix`, `ntfy`, `upsnap`, `rustdesk`, `adguard-home`, `tailscale` + Cockpit on the host |
 | [Unraid · Dell Precision 5820 · 10GbE · herta](hosts/unraid/README.md) | Storage / media / VMs | `portainer-agent`, `media` (Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent); planned: Home Assistant OS VM |
-| [Mac mini M2 · silverwolf](hosts/mac-mini/README.md) | Development / apps | `portainer-agent`, `dozzle-agent`, `apps/open-webui` + Ollama (native) |
+| AI PC · RTX 4090 · Ubuntu · silverwolf | Local AI | setup pending (Ollama, Open WebUI, ComfyUI planned) |
 
 ```
 LAN ──► Pi :443 Nginx Proxy Manager ──► Pi containers (proxy network)
-                                     ├─► Unraid  <ip>:<port>
-                                     └─► Mac mini <ip>:<port>
-         Pi Portainer ──agent :9001──► Unraid, Mac mini
+                                     ├─► Unraid     <ip>:<port>
+                                     └─► silverwolf <ip>:<port>
+         Pi Portainer ──agent :9001──► Unraid
 ```
 
 ## Layout
@@ -33,12 +33,12 @@ On each host, after cloning the repo:
 cp hosts/<host>/<stack>/.env.example hosts/<host>/<stack>/.env   # fill it in
 make up HOST=<host> STACK=<stack>
 ```
-Start order: **Pi** (`make network`, NPM → Portainer → Homepage) → **Unraid** → **Mac mini**. Use the same `AGENT_SECRET` in Portainer and every agent.
+Start order: **Pi** (`make network`, NPM → Portainer → Homepage) → **Unraid** → **silverwolf**. Use the same `AGENT_SECRET` in Portainer and every agent.
 
 Other targets: `down`, `restart`, `pull`, `update`, `logs`, `ps`, `config`, `validate`.
 
-## Remote desktop to the Mac mini
-The Mac mini (`silverwolf`, RustDesk ID **`80340206`**) is reachable with RustDesk through our own server on the Pi; no RustDesk public servers are involved. Works at home and, through Tailscale, away from home. More options (built-in Screen Sharing, browser via Termix) in [docs/remote-desktop.md](docs/remote-desktop.md).
+## Remote desktop (RustDesk)
+Homelab machines are reachable with RustDesk through our own server on the Pi; no RustDesk public servers are involved. Works at home and, through Tailscale, away from home. Browser access (SSH, VNC/RDP) is in Termix.
 
 **1. Install the RustDesk client**
 
@@ -57,14 +57,11 @@ The Mac mini (`silverwolf`, RustDesk ID **`80340206`**) is reachable with RustDe
 
 Click OK. The status at the bottom should read **Ready**.
 
-**3. Connect**: type `80340206` in *Control Remote Desktop* → **Connect** → enter the Mac mini's RustDesk permanent password.
+**3. Connect**: type the target's RustDesk ID in *Control Remote Desktop* → **Connect** → enter its permanent password.
 
 **Away from home**: connect Tailscale on the client first, then use RustDesk as usual. The Pi routes `192.168.50.0/24`; on Windows/Mac the Tailscale app accepts subnet routes by default (Linux: `tailscale up --accept-routes`).
-
-**Mac-only alternative**: Finder → *Go → Connect to Server…* → `vnc://192.168.50.206` (built-in Screen Sharing, choose *High Performance*). **Windows alternative**: RealVNC Viewer → `192.168.50.206` with the Mac's macOS login.
 
 ## Docs
 - [Conventions & good practices](docs/conventions.md)
 - [Network, DNS & TLS](docs/network.md)
 - [Backups](docs/backups.md)
-- [Remote desktop](docs/remote-desktop.md)

@@ -19,7 +19,6 @@ services:
       # Referenced from config/glance.yml; Glance refuses to start if one is missing.
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
       WEATHER_LOCATION: ${WEATHER_LOCATION:-Santiago, Chile}
-      MAC_IP: ${MAC_IP:?set MAC_IP in .env}
       UNRAID_IP: ${UNRAID_IP:?set UNRAID_IP in .env}
       HA_IP: ${HA_IP:?set HA_IP in .env}
     ports:

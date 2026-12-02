@@ -1,4 +1,4 @@
-# Usage: make <target> HOST=<raspberry-pi|unraid|mac-mini> STACK=<stack folder>
+# Usage: make <target> HOST=<raspberry-pi|unraid> STACK=<stack folder>
 #   make up HOST=raspberry-pi STACK=portainer
 #   make validate            # check every compose.yaml in the repo
 

@@ -18,7 +18,7 @@
     - Portainer:
         icon: portainer.png
         href: https://portainer.{{HOMEPAGE_VAR_DOMAIN}}
-        description: Docker management (Pi, Unraid, Mac mini)
+        description: Docker management (Pi, Unraid)
         server: pi
         container: portainer
         widget:
@@ -147,14 +147,3 @@
         href: https://changes.{{HOMEPAGE_VAR_DOMAIN}}
         description: Website watcher · new products, restocks, prices
         siteMonitor: http://{{HOMEPAGE_VAR_UNRAID_IP}}:5000
-
-- Development:
-    - Mac mini:
-        icon: mdi-apple
-        description: silverwolf · M2 · dev box (OrbStack)
-        siteMonitor: https://{{HOMEPAGE_VAR_MAC_IP}}:9001/ping
-    - Open WebUI:
-        icon: open-webui.png
-        href: https://ai.{{HOMEPAGE_VAR_DOMAIN}}
-        description: Local AI chat (Ollama on the M2 GPU)
-        siteMonitor: http://{{HOMEPAGE_VAR_MAC_IP}}:8088/health

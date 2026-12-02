@@ -1,4 +1,4 @@
-# Portainer CE (LTS) — manages the Pi locally and Unraid / Mac mini through their agents.
+# Portainer CE (LTS) — manages the Pi locally and other hosts (Unraid) through their agents.
 name: portainer
 
 x-logging: &logging

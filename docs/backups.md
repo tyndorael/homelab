@@ -11,7 +11,7 @@ Follow 3-2-1: three copies, two different media, one off-site.
 | Media library | Unraid array (parity is **not** a backup) | replaceable vs. irreplaceable — decide per share |
 
 ## How
-- **Pi / Mac mini**: `scripts/backup.sh <host> <stack> <dest>` stops the stack, archives its folder and restarts it (keeps the 7 newest). Point `<dest>` at an Unraid share and schedule it with cron, e.g.:
+- **Pi / silverwolf**: `scripts/backup.sh <host> <stack> <dest>` stops the stack, archives its folder and restarts it (keeps the 7 newest). Point `<dest>` at an Unraid share and schedule it with cron, e.g.:
   ```cron
   30 3 * * * cd ~/homelab && scripts/backup.sh raspberry-pi portainer /mnt/backups/pi >> /tmp/backup.log 2>&1
   ```

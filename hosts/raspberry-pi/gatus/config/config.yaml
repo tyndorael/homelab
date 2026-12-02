@@ -1,5 +1,5 @@
 # https://github.com/TwiN/gatus#configuration
-# Environment placeholders (DOMAIN, PI_IP, PI_TAILSCALE_IP, ROUTER_IP, PROXY_GATEWAY, MAC_IP, UNRAID_IP, HA_IP) come from gatus/.env via compose.yaml.
+# Environment placeholders (DOMAIN, PI_IP, PI_TAILSCALE_IP, ROUTER_IP, PROXY_GATEWAY, UNRAID_IP, HA_IP) come from gatus/.env via compose.yaml.
 # Alerting is not configured yet: add an `alerting:` block (Telegram, ntfy, Discord…) and
 # `alerts:` per endpoint when you want notifications.
 
@@ -7,7 +7,7 @@ ui:
   title: Homelab status
   header: Homelab
   dashboard-heading: Homelab status
-  dashboard-subheading: Raspberry Pi (cyrene), Unraid (herta) and Mac mini (silverwolf)
+  dashboard-subheading: Raspberry Pi (cyrene) and Unraid (herta)
   default-sort-by: group
 
 storage:
@@ -102,10 +102,6 @@ endpoints:
   - name: Home Assistant
     group: 1. Web (via NPM)
     url: "https://ha.${DOMAIN}/manifest.json"
-    <<: *https
-  - name: Open WebUI (AI)
-    group: 1. Web (via NPM)
-    url: "https://ai.${DOMAIN}/health"
     <<: *https
   - name: changedetection.io
     group: 1. Web (via NPM)
@@ -303,36 +299,6 @@ endpoints:
     group: 8. Home Assistant (herta VM)
     url: "http://${HA_IP}:4357/"   # Supervisor health page; answers even when Core is down
     <<: *internal
-    conditions: ["[STATUS] == 200"]
-  - name: Mac mini Portainer agent
-    group: 5. Hosts
-    url: "https://${MAC_IP}:9001/ping"
-    interval: 1m
-    client:
-      timeout: 5s
-      insecure: true   # the agent's self-signed TLS cert
-    conditions: ["[STATUS] == 204"]
-  - name: Mac mini SSH
-    group: 5. Hosts
-    url: "tcp://${MAC_IP}:22"
-    interval: 2m
-    conditions: ["[CONNECTED] == true"]
-  - name: Mac mini Screen Sharing (VNC)
-    group: 5. Hosts
-    url: "tcp://${MAC_IP}:5900"
-    interval: 2m
-    conditions: ["[CONNECTED] == true"]
-  - name: Mac mini Dozzle agent
-    group: 5. Hosts
-    url: "tcp://${MAC_IP}:7007"
-    interval: 2m
-    conditions: ["[CONNECTED] == true"]
-  - name: Mac mini Open WebUI (direct)
-    group: 5. Hosts
-    url: "http://${MAC_IP}:8088/health"
-    interval: 1m
-    client:
-      timeout: 5s
     conditions: ["[STATUS] == 200"]
   - name: herta changedetection.io (direct)
     group: 5. Hosts

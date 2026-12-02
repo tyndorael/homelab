@@ -7,7 +7,7 @@ LAN `192.168.50.0/24`. Replace the TBD values as machines come online (keep this
 |---|---|---|---|
 | Raspberry Pi 4 (8 GB, microSD) | Proxy, Portainer, dashboard | `192.168.50.106` | `cyrene` |
 | Unraid (Dell Precision 5820, 10GbE) | NAS, media, VMs | `192.168.50.153` (10GbE) | `herta` |
-| Mac mini M2 (8 GB) | Development, apps | `192.168.50.206` (Ethernet) | `silverwolf` |
+| AI PC (Ubuntu, RTX 4090) | Local AI (Ollama, ComfyUI) | `192.168.50.207` (MAC `80:45:dd:75:3d:c0`, reservation pending) | `silverwolf` |
 | Home Assistant OS (VM on Unraid, `br0`) | Home automation | `192.168.50.217` (MAC `52:54:00:b6:ff:3f`) | `homeassistant` |
 
 ## Ports
@@ -37,13 +37,9 @@ LAN `192.168.50.0/24`. Replace the TBD values as machines come online (keep this
 | Unraid | 8989 / 7878 / 9696 | Sonarr / Radarr / Prowlarr | LAN |
 | Unraid | 8080, 6881 tcp/udp | qBittorrent | LAN |
 | HA VM | 80 (8123 redirects to 80) | Home Assistant | LAN (via `ha.<domain>`) |
+| silverwolf | 11434 | Ollama | LAN (open today; restrict once Open WebUI runs there) |
+| silverwolf | 3389 | GNOME Remote Desktop (RDP) | LAN |
 | HA VM | 4357 | HAOS Observer (Supervisor health) | LAN |
-| Mac mini | 9001 | Portainer Agent | LAN (Pi only, ideally) |
-| Mac mini | 22 | SSH (key only) | LAN |
-| Mac mini | 5900 | Screen Sharing (VNC) | LAN / tailnet — see [remote-desktop.md](remote-desktop.md) |
-| Mac mini | 7007 | Dozzle agent (mTLS, private cert) | LAN (Pi's Dozzle) |
-| Mac mini | 8088 | Open WebUI | LAN (via `ai.<domain>`) |
-| Mac mini | 11434 | Ollama (native) | `127.0.0.1` only |
 
 ## DNS & TLS
 1. Domain: a DuckDNS subdomain today (`<name>.duckdns.org`, set as `DOMAIN` in `homepage/.env`); any domain you own works.

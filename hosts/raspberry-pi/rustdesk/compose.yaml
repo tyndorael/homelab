@@ -1,4 +1,4 @@
-# RustDesk server (self-hosted ID/rendezvous + relay) — remote desktop for the Mac mini and other
+# RustDesk server (self-hosted ID/rendezvous + relay) — remote desktop for the homelab
 # machines without any third-party servers. Clients on the LAN or the tailnet point at the Pi.
 # Host networking (as recommended upstream) so hbbs sees real client IPs for direct P2P connections.
 # ./data holds the server key pair (id_ed25519[.pub]) — clients pin the public key; back it up.

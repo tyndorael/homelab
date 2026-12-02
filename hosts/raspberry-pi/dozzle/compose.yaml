@@ -18,7 +18,7 @@ services:
     environment:
       TZ: ${TZ:-UTC}
       DOZZLE_REMOTE_HOST: tcp://dozzle-socket-proxy:2375|${HOST_LABEL:-cyrene}
-      # Other hosts' Dozzle agents, comma-separated host:7007|label (e.g. the Mac mini).
+      # Other hosts' Dozzle agents, comma-separated host:7007|label (e.g. herta).
       DOZZLE_REMOTE_AGENT: ${REMOTE_AGENTS:-}
       # Private cert pair shared with the agents (./data/certs, gitignored) — agents reject anyone else.
       DOZZLE_CERT: /data/certs/dozzle_cert.pem

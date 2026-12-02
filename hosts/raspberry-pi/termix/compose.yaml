@@ -1,8 +1,8 @@
 # Termix — browser SSH for all hosts (terminal, file manager, saved connections) at termix.<domain>.
 # Has its own accounts: the first user to register becomes admin — register right after the first start.
 # Saved hosts/keys are stored encrypted in ./data (SQLite).
-# guacd powers Termix's Remote Desktop plugin: VNC/RDP sessions in the browser (e.g. the Mac mini's
-# built-in Screen Sharing on :5900). It is only reachable by Termix, on an internal network.
+# guacd powers Termix's Remote Desktop plugin: VNC/RDP sessions in the browser (e.g. the
+# GNOME desktop on silverwolf, RDP :3389). It is only reachable by Termix, on an internal network.
 name: termix
 
 x-logging: &logging

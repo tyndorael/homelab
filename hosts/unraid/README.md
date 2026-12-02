@@ -172,7 +172,7 @@ cat hosts/unraid/host/samba/smb-extra.conf | ssh root@192.168.50.153 'cat > /boo
 - `ntlm auth = ntlmv2-only` (Unraid's default still allows NTLMv1).
 - `readdir_attr:aapl_max_access = no` and a few `fruit:` options: faster Finder listings in big folders like `media/movies`.
 - Array writes use **reconstruct write** (*Settings → Disk Settings → md_write_method*), set 2026-10-29.
-- Clients are 1 GbE (Mac mini) or Wi-Fi, so SMB tops out around 110 MB/s; multichannel and TCP tuning don't help until a client has 10 GbE.
+- Clients are 1 GbE or Wi-Fi, so SMB tops out around 110 MB/s; multichannel and TCP tuning don't help until a client has 10 GbE.
 
 On each Mac (optional): stop `.DS_Store` files on shares with `defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true`, and turn off client-side signing (faster) with `printf '[default]\nsigning_required=no\n' | sudo tee /etc/nsmb.conf`.
 

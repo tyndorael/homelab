@@ -11,7 +11,7 @@ Every stack in `hosts/<host>/<stack>/` follows these rules. `templates/service/`
 - **Pin exact tags** (`2.45.2`, `v2.5.0`, `…-ls328`), never `:latest` — upgrades become explicit, reviewable commits.
 - Renovate (`renovate.json`) opens PRs for new tags; majors wait for approval on the dependency dashboard.
 - Upgrade on the host with `git pull && make update HOST=… STACK=…`.
-- On the Pi and Mac mini, check the image has an `arm64` build.
+- On the Pi, check the image has an `arm64` build.
 
 ## Storage
 - **Bind mounts only, relative to the compose file**: `./data`, `./config`, `./config/<app>` for multi-app stacks. Gitignored.
