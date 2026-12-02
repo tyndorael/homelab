@@ -17,6 +17,7 @@ server:
             viewable: true
           - folderPath: /ollama
             viewable: true
+          - folderPath: /lost+found     # root-only, unreadable
 http:
   port: 80
 auth:
