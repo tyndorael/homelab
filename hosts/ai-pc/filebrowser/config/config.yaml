@@ -1,7 +1,6 @@
 # FileBrowser Quantum config (mounted read-only). Reference: https://filebrowserquantum.com
 # The admin password is not here: the first start generates one and logs it once.
 server:
-  port: 80
   disableUpdateCheck: true          # upgrades come through the pinned tag in compose.yaml
   database:
     path: /home/filebrowser/data/database.sqlite
@@ -18,6 +17,8 @@ server:
             viewable: true
           - folderPath: /ollama
             viewable: true
+http:
+  port: 80
 auth:
   adminUsername: admin
   methods:
