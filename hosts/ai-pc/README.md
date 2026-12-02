@@ -63,7 +63,13 @@ git clone https://github.com/tyndorael/homelab.git ~/homelab
 sudo ~/homelab/hosts/ai-pc/host/prepare-ai-disk.sh /dev/nvme0n1
 ```
 
-Layout: `/srv/ai/ollama` (models), `/srv/ai/comfyui/run` (code + venv, rebuildable), `/srv/ai/comfyui/basedir` (models, custom nodes, input, output, workflows).
+Layout: `/srv/ai/ollama` (models), `/srv/ai/comfyui/run` (code + venv, rebuildable), `/srv/ai/comfyui/basedir` (models, custom nodes, input, workflows).
+
+## ComfyUI outputs on herta (SMB)
+Generated images go to herta's share `data` → `ai/comfy/outputs` (`\\192.168.50.153\data\ai\comfy\outputs`, Unraid path `/mnt/user/data/ai/comfy/outputs`). [`host/mount-comfy-outputs.sh`](host/mount-comfy-outputs.sh) installs `cifs-utils`, asks for the Samba password of `tyndorael` (stored in `/etc/samba/herta-data.cred`, root-only), and adds a systemd **automount** on `/mnt/comfy-outputs` (`nofail`, SMB 3.1.1, files owned 1000:1000). `ai/.env` has `COMFY_OUTPUT_DIR=/mnt/comfy-outputs`, bound to `/basedir/output`; without it ComfyUI writes to `basedir/output` locally. If herta is down, ComfyUI won't start (instead of writing to the empty mount point).
+```bash
+sudo ~/homelab/hosts/ai-pc/host/mount-comfy-outputs.sh
+```
 
 ## AI stack
 - **Ollama** keeps one model loaded (`OLLAMA_MAX_LOADED_MODELS=1`) and unloads it after `OLLAMA_KEEP_ALIVE` (10 min) so ComfyUI gets the VRAM back. Flash attention and a q8 KV cache roughly halve context memory. Models: `docker exec ollama ollama pull <model>`, `ollama list`, `ollama ps`. With 24 GB, 27–32B models in Q4 fit fully on the GPU.

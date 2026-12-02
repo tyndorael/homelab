@@ -90,6 +90,8 @@ services:
     volumes:
       - ${AI_ROOT}/comfyui/run:/comfy/mnt
       - ${AI_ROOT}/comfyui/basedir:/basedir
+      # generated images: herta's SMB share data/ai/comfy/outputs (host/mount-comfy-outputs.sh), else local
+      - ${COMFY_OUTPUT_DIR:-${AI_ROOT}/comfyui/basedir/output}:/basedir/output
     # no no-new-privileges: the entrypoint uses sudo once to switch to WANTED_UID/GID
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8188/system_stats >/dev/null || exit 1"]
