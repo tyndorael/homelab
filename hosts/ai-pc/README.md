@@ -80,16 +80,16 @@ sudo ~/homelab/hosts/ai-pc/host/mount-comfy-outputs.sh
 - Upgrade: bump the tags in `ai/compose.yaml`, then `docker compose pull && docker compose up -d` in `~/homelab/hosts/ai-pc/ai`.
 
 ## File Browser
-Web file manager on `/srv/ai` (shown as the root): drag files in to drop ComfyUI models (`comfyui/basedir/models/<type>/`), LoRAs or input images (`comfyui/basedir/input/`). It runs as 1000:1000, so `comfyui/` is writable and the root-owned `ollama/` is read-only. NPM proxy host: `files.<domain>` → `http://192.168.50.207:8090` (raise *Advanced* → `client_max_body_size 0;` for multi-GB uploads). ComfyUI outputs are on herta's `data` share, not here.
+[FileBrowser Quantum](https://github.com/gtsteffaniak/filebrowser), the maintained fork (the original File Browser was archived on 2026-09-01 with unfixed advisories). Web file manager on `/srv/ai` (source `ai`): drag files in to drop ComfyUI models (`comfyui/basedir/models/<type>/`), LoRAs or input images (`comfyui/basedir/input/`). It runs as 1000:1000, so `comfyui/` is writable and the root-owned `ollama/` is read-only; `comfyui/run` and `ollama` are browsable but not indexed for search. NPM proxy host: `files.<domain>` → `http://192.168.50.207:8090` (websockets on; *Advanced* → `client_max_body_size 0;` for multi-GB uploads). ComfyUI outputs are on herta's `data` share, not here.
 
-The first start creates the user `admin` with a random password, printed once in the log: read it with `docker logs filebrowser 2>&1 | grep -i password`, log in and change it (*Settings → Profile*). State in `filebrowser/data/` (create `data/config` and `data/database` as `tyndorael` before the first `up`, or Docker makes them root-owned).
+Config is tracked in [`filebrowser/config/config.yaml`](filebrowser/config/config.yaml) (read-only mount, `docker restart filebrowser` after changes); the database is in `filebrowser/data/` (create it as `tyndorael` before the first `up`, or Docker makes it root-owned). The first start creates the user `admin` with a random password, logged once: `docker logs filebrowser 2>&1 | grep -i password`, then log in and change it (*Settings → Profile*).
 
 ## First start
 ```bash
 cd ~/homelab/hosts/ai-pc
 for s in ai filebrowser portainer-agent dozzle-agent; do cp $s/.env.example $s/.env; done   # then edit each .env
 # portainer-agent/.env: same AGENT_SECRET as the Pi; dozzle-agent/data/certs: the Pi's cert pair
-mkdir -p filebrowser/data/config filebrowser/data/database
+mkdir -p filebrowser/data
 for s in ai filebrowser portainer-agent dozzle-agent; do (cd $s && docker compose up -d); done
 ```
 

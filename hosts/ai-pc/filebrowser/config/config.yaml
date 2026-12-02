@@ -1,0 +1,27 @@
+# FileBrowser Quantum config (mounted read-only). Reference: https://filebrowserquantum.com
+# The admin password is not here: the first start generates one and logs it once.
+server:
+  port: 80
+  disableUpdateCheck: true          # upgrades come through the pinned tag in compose.yaml
+  database:
+    path: /home/filebrowser/data/database.sqlite
+  logging:
+    - levels: "info|error|warning"
+  sources:
+    - path: /srv                    # ${FILES_ROOT} (/srv/ai)
+      name: ai
+      config:
+        defaultEnabled: true
+        rules:
+          # browsable, but kept out of the search index (venv: hundreds of thousands of files)
+          - folderPath: /comfyui/run
+            viewable: true
+          - folderPath: /ollama
+            viewable: true
+auth:
+  adminUsername: admin
+  methods:
+    password:
+      enabled: true
+      minLength: 12
+      signup: false

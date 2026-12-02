@@ -1,8 +1,9 @@
-# File Browser — web file manager for silverwolf's AI disk (files.<domain>): drop models, LoRAs and
-# input images for ComfyUI, browse/download what's there. Root = ${FILES_ROOT} (/srv/ai) at /srv.
-# Runs as 1000:1000 (the image's user), the owner of /srv/ai/comfyui; root-owned folders
-# (ollama/) are read-only for it. Its own state (settings.json + filebrowser.db) is in ./data.
-# First start creates user "admin" with a random password, printed once in the container log.
+# FileBrowser Quantum (gtsteffaniak/filebrowser, the maintained fork; the original File Browser was
+# archived on 2026-09-01) — web file manager for silverwolf's AI disk (files.<domain>): drop models,
+# LoRAs and input images for ComfyUI. Root = ${FILES_ROOT} (/srv/ai), source "ai".
+# Runs as 1000:1000 (the image's user), the owner of /srv/ai/comfyui; root-owned ollama/ is read-only.
+# Config is tracked in ./config/config.yaml; database in ./data (create both as uid 1000 before `up`).
+# First start creates user "admin" with a random password, logged once.
 name: filebrowser
 
 x-logging: &logging
@@ -13,23 +14,24 @@ x-logging: &logging
 
 services:
   filebrowser:
-    image: filebrowser/filebrowser:v2.63.23
+    image: gtstef/filebrowser:2.0.2-stable-slim   # slim = no ffmpeg (no video thumbnails)
     container_name: filebrowser
     restart: unless-stopped
     environment:
       TZ: ${TZ:-UTC}
+      FILEBROWSER_CONFIG: /home/filebrowser/config/config.yaml
     ports:
       - "8090:80"   # NPM: files.<domain> -> 192.168.50.207:8090
     volumes:
       - ${FILES_ROOT:?set FILES_ROOT in .env}:/srv
-      - ./data/config:/config
-      - ./data/database:/database
+      - ./config:/home/filebrowser/config:ro
+      - ./data:/home/filebrowser/data
     security_opt:
       - no-new-privileges:true
-    healthcheck:   # the image's own /healthcheck.sh (GET /health)
-      test: ["CMD-SHELL", "/healthcheck.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:80/health || exit 1"]
       interval: 1m
       timeout: 10s
       retries: 3
-      start_period: 20s
+      start_period: 30s
     logging: *logging

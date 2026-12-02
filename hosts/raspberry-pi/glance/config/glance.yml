@@ -140,7 +140,7 @@ pages:
               - title: File Browser
                 url: https://files.${DOMAIN}
                 check-url: http://${AI_IP}:8090/health
-                icon: di:filebrowser
+                icon: di:filebrowser-quantum
 
           - type: bookmarks
             groups:

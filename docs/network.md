@@ -41,7 +41,7 @@ LAN `192.168.50.0/24`. Replace the TBD values as machines come online (keep this
 | silverwolf | 8188 | ComfyUI (no login) | LAN (via `comfy.<domain>`), never forwarded |
 | silverwolf | 11434 | Ollama | `127.0.0.1` only |
 | silverwolf | 10300 | faster-whisper (Wyoming) | LAN (Home Assistant) |
-| silverwolf | 8090 | File Browser (`/srv/ai`) | LAN (via `files.<domain>`) |
+| silverwolf | 8090 | FileBrowser Quantum (`/srv/ai`) | LAN (via `files.<domain>`) |
 | silverwolf | 9001 / 7007 | Portainer agent / Dozzle agent | LAN (Pi only, ideally) |
 | silverwolf | 3389 | GNOME Remote Desktop (RDP) | LAN |
 | HA VM | 4357 | HAOS Observer (Supervisor health) | LAN |
