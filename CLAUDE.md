@@ -7,7 +7,7 @@ Docker Compose homelab, one folder per stack under `hosts/<host>/<stack>/`. Star
 |---|---|---|---|---|
 | Raspberry Pi 4 (microSD) | cyrene | 192.168.50.106 | `tyndorael@` | `~/homelab` (has `make`) |
 | Unraid 7.3 on Dell Precision 5820 | herta | 192.168.50.153 | `root@` | `/mnt/user/appdata/homelab` (no `make`, use `docker compose` in the stack folder) |
-| AI PC, Ubuntu, RTX 4090 | silverwolf | 192.168.50.207 | user TBD (SSH not enabled yet) | `~/homelab` (planned); stacks in `hosts/ai-pc/` |
+| AI PC, Ubuntu 26.04, RTX 3090 | silverwolf | 192.168.50.207 | `tyndorael@` | `~/homelab`; stacks in `hosts/ai-pc/` (use `docker compose` in the stack folder) |
 | Home Assistant OS VM on herta | homeassistant | 192.168.50.217 | — | — |
 
 - SSH to every host with the key in `CLAUDE.local.md`, using `-o BatchMode=yes` and **always the IP** (old host keys exist for some names).
@@ -15,7 +15,7 @@ Docker Compose homelab, one folder per stack under `hosts/<host>/<stack>/`. Star
 
 ## How changes are made
 1. Edit in this repo, run `make validate`, commit **directly to `main`** (no PRs unless asked) and push.
-2. On the host: `git pull --ff-only`, then `make up HOST=<host> STACK=<stack>` (Pi), or `docker compose up -d` in the stack folder (herta, silverwolf).
+2. On the host: `git pull --ff-only`, then `make up HOST=<host> STACK=<stack>` (Pi), or `docker compose up -d` in the stack folder (herta, silverwolf; `sudo` there needs the user's password, so they run root steps).
 3. Verify after deploying: container health, the app's HTTP endpoint, and Gatus. Gatus should be all green; check it with `curl -s http://127.0.0.1:8085/api/v1/endpoints/statuses` on the Pi.
 4. Keep the docs in the same commit: the host README, `docs/network.md` (IPs/ports) and the `.env.example` files.
 

@@ -9,13 +9,13 @@ Docker Compose definitions for a small homelab, one folder per stack, all state 
 |---|---|---|
 | [Raspberry Pi 4 · 8 GB · microSD](hosts/raspberry-pi/README.md) | Edge / control | `nginx-proxy-manager`, `portainer`, `homepage`, `glance`, `gatus`, `dozzle`, `termix`, `ntfy`, `upsnap`, `rustdesk`, `adguard-home`, `tailscale` + Cockpit on the host |
 | [Unraid · Dell Precision 5820 · 10GbE · herta](hosts/unraid/README.md) | Storage / media / VMs | `portainer-agent`, `media` (Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent); planned: Home Assistant OS VM |
-| [AI PC · RTX 4090 · Ubuntu · silverwolf](hosts/ai-pc/README.md) | Local AI | setup pending (Ollama, Open WebUI, ComfyUI planned) |
+| [AI PC · RTX 3090 · Ubuntu · silverwolf](hosts/ai-pc/README.md) | Local AI | `ai` (Ollama, Open WebUI, ComfyUI, faster-whisper), `portainer-agent`, `dozzle-agent` |
 
 ```
 LAN ──► Pi :443 Nginx Proxy Manager ──► Pi containers (proxy network)
                                      ├─► Unraid     <ip>:<port>
                                      └─► silverwolf <ip>:<port>
-         Pi Portainer ──agent :9001──► Unraid
+         Pi Portainer ──agent :9001──► Unraid, silverwolf
 ```
 
 ## Layout

@@ -1,0 +1,117 @@
+# Local AI on the RTX 3090 (24 GB): Ollama (LLMs), Open WebUI (chat, ai.<domain>), ComfyUI (images,
+# comfy.<domain>) and faster-whisper (speech-to-text over Wyoming, for Home Assistant).
+# Big files live on the second NVMe (${AI_ROOT}, /srv/ai): Ollama models, ComfyUI's run folder
+# (venv + code, rebuildable) and basedir (models, custom nodes, input, output, user workflows).
+# Small app state stays in ./config/<app>. All four share the GPU: Ollama unloads idle models
+# after OLLAMA_KEEP_ALIVE, ComfyUI frees VRAM between jobs (Manager → Unload models if needed).
+name: ai
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+
+services:
+  ollama:
+    <<: *gpu
+    image: ollama/ollama:0.40.17
+    container_name: ollama
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-10m}   # then the VRAM goes back to ComfyUI
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_FLASH_ATTENTION: "1"
+      OLLAMA_KV_CACHE_TYPE: q8_0                     # half the KV-cache VRAM, ~no quality loss
+    ports:
+      - "${OLLAMA_BIND:-127.0.0.1}:11434:11434"      # Open WebUI uses ollama:11434; open to the LAN only if needed
+    volumes:
+      - ${AI_ROOT:?set AI_ROOT in .env}/ollama:/root/.ollama
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging: *logging
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.13.4
+    container_name: open-webui
+    restart: unless-stopped
+    depends_on:
+      - ollama
+    environment:
+      TZ: ${TZ:-UTC}
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_URL: ${WEBUI_URL:?set WEBUI_URL in .env}
+      ANONYMIZED_TELEMETRY: "false"
+      DO_NOT_TRACK: "true"
+    ports:
+      - "3080:8080"   # NPM: ai.<domain> -> 192.168.50.207:3080
+    volumes:
+      - ./config/open-webui:/app/backend/data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/health || exit 1"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+    logging: *logging
+
+  comfyui:
+    <<: *gpu
+    image: mmartial/comfyui-nvidia-docker:ubuntu24_cuda12.8-20261018
+    container_name: comfyui
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      WANTED_UID: ${PUID:-1000}
+      WANTED_GID: ${PGID:-1000}
+      USE_UV: "true"                 # uv picks the torch build that matches the image's CUDA
+      BASE_DIRECTORY: /basedir
+      SECURITY_LEVEL: normal         # ComfyUI-Manager: installs from its registry only
+    ports:
+      - "8188:8188"   # no login in ComfyUI: LAN/tailnet only. NPM: comfy.<domain> -> 192.168.50.207:8188
+    volumes:
+      - ${AI_ROOT}/comfyui/run:/comfy/mnt
+      - ${AI_ROOT}/comfyui/basedir:/basedir
+    # no no-new-privileges: the entrypoint uses sudo once to switch to WANTED_UID/GID
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8188/system_stats >/dev/null || exit 1"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 15m   # the first start builds the venv
+    logging: *logging
+
+  faster-whisper:
+    <<: *gpu
+    image: lscr.io/linuxserver/faster-whisper:gpu-v3.9.0-ls76
+    container_name: faster-whisper
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      WHISPER_MODEL: ${WHISPER_MODEL:-base}
+      WHISPER_LANG: ${WHISPER_LANG:-en}
+    ports:
+      - "10300:10300"   # Wyoming protocol (Home Assistant: Settings → Integrations → Wyoming)
+    volumes:
+      - ./config/faster-whisper:/config
+    logging: *logging

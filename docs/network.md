@@ -7,7 +7,7 @@ LAN `192.168.50.0/24`. Replace the TBD values as machines come online (keep this
 |---|---|---|---|
 | Raspberry Pi 4 (8 GB, microSD) | Proxy, Portainer, dashboard | `192.168.50.106` | `cyrene` |
 | Unraid (Dell Precision 5820, 10GbE) | NAS, media, VMs | `192.168.50.153` (10GbE) | `herta` |
-| AI PC (Ubuntu, RTX 4090) | Local AI (Ollama, ComfyUI) | `192.168.50.207` (MAC `80:45:dd:75:3d:c0`, reservation pending) | `silverwolf` |
+| AI PC (Ubuntu, RTX 3090) | Local AI (Ollama, Open WebUI, ComfyUI) | `192.168.50.207` (Wi-Fi, MAC `80:45:dd:75:3d:c0`; reservation pending) | `silverwolf` |
 | Home Assistant OS (VM on Unraid, `br0`) | Home automation | `192.168.50.217` (MAC `52:54:00:b6:ff:3f`) | `homeassistant` |
 
 ## Ports
@@ -37,7 +37,11 @@ LAN `192.168.50.0/24`. Replace the TBD values as machines come online (keep this
 | Unraid | 8989 / 7878 / 9696 | Sonarr / Radarr / Prowlarr | LAN |
 | Unraid | 8080, 6881 tcp/udp | qBittorrent | LAN |
 | HA VM | 80 (8123 redirects to 80) | Home Assistant | LAN (via `ha.<domain>`) |
-| silverwolf | 11434 | Ollama | LAN (open today; restrict once Open WebUI runs there) |
+| silverwolf | 3080 | Open WebUI | LAN (via `ai.<domain>`) |
+| silverwolf | 8188 | ComfyUI (no login) | LAN (via `comfy.<domain>`), never forwarded |
+| silverwolf | 11434 | Ollama | `127.0.0.1` only |
+| silverwolf | 10300 | faster-whisper (Wyoming) | LAN (Home Assistant) |
+| silverwolf | 9001 / 7007 | Portainer agent / Dozzle agent | LAN (Pi only, ideally) |
 | silverwolf | 3389 | GNOME Remote Desktop (RDP) | LAN |
 | HA VM | 4357 | HAOS Observer (Supervisor health) | LAN |
 

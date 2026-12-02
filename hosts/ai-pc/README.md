@@ -1,14 +1,27 @@
 # AI PC — silverwolf (local AI)
 
-Desktop with an NVIDIA RTX 4090 for local LLMs (Ollama, Open WebUI) and image generation (ComfyUI). Replaces the Mac mini under the same name.
+Desktop with an NVIDIA RTX 3090 for local LLMs (Ollama + Open WebUI), image generation (ComfyUI) and speech-to-text (faster-whisper). It took over the name of the retired Mac mini. It used to run the whole v1 homelab (`stacks/*` in `~/Documents/Development/homelab`, tag `v1-ubuntu`); those stacks were stopped on 2026-12-02, their data is still on disk.
 
 | | |
 |---|---|
 | Hostname | `silverwolf` (`silverwolf.local` via mDNS) |
 | IP | `192.168.50.207` (DHCP; reservation pending) |
-| MAC | `80:45:dd:75:3d:c0` (Wake-on-LAN through UpSnap on the Pi) |
-| OS | Ubuntu (desktop, GNOME Remote Desktop on RDP 3389) |
-| GPU | NVIDIA RTX 4090, 24 GB |
+| Network | **Wi-Fi** `wlp6s0` (MAC `80:45:dd:75:3d:c0`) today; Ethernet `enp5s0`/`enp8s0` unplugged. Wake-on-LAN needs the cable. |
+| CPU / RAM | Intel i7-11700K (8C/16T) · 32 GB (30 GiB usable) + 8 GB swap file |
+| GPU | NVIDIA **RTX 3090**, 24 GB (PCIe 4.0, link x8 today; x16 possible) · driver `nvidia-driver-595-open` (CUDA 13.2) |
+| Disks | `nvme1n1` Samsung 980 PRO 2 TB: OS (`/`, ext4) · `nvme0n1` Kingston FURY Renegade 2 TB: `/srv/ai` (models) |
+| OS | Ubuntu 26.04 LTS (desktop), kernel 7.0, Secure Boot off · GNOME Remote Desktop (RDP 3389) |
+| Docker | Engine 29.7 · Compose v5.5 · NVIDIA Container Toolkit 1.20 (`nvidia` runtime in `/etc/docker/daemon.json`) |
+| User | `tyndorael` (in `docker`; `sudo` asks for a password) · repo checkout `~/homelab` |
+
+| Stack | Port(s) | URL |
+|---|---|---|
+| `ai` → Open WebUI | 3080 | `https://ai.<domain>` |
+| `ai` → ComfyUI | 8188 | `https://comfy.<domain>` |
+| `ai` → Ollama | 11434 (`127.0.0.1` only) | used by Open WebUI as `ollama:11434` |
+| `ai` → faster-whisper | 10300 (Wyoming) | Home Assistant → `192.168.50.207:10300` |
+| `portainer-agent` | 9001 | Pi's Portainer |
+| `dozzle-agent` | 7007 | Pi's Dozzle |
 
 ## SSH access
 Needed before anything else: Claude and Termix reach the host over SSH with the homelab key (`~/.ssh/iono-proxmox`). Run on the PC itself (local terminal or RDP), as your normal user, not root.
@@ -43,6 +56,32 @@ ssh -i ~/.ssh/iono-proxmox -o BatchMode=yes <user>@192.168.50.207 hostname
 echo -e 'PasswordAuthentication no\nKbdInteractiveAuthentication no' | sudo tee /etc/ssh/sshd_config.d/10-keys-only.conf && sudo systemctl reload ssh
 ```
 
-## Next
-- Validate the base: NVIDIA driver (`nvidia-smi`), Docker + NVIDIA Container Toolkit, disk, RAM, Wake-on-LAN on the NIC.
-- Stacks planned in this folder: `ollama`, `open-webui` (`ai.<domain>`), `comfyui`.
+## Model disk
+[`host/prepare-ai-disk.sh`](host/prepare-ai-disk.sh) formats the empty Kingston NVMe as ext4 (label `ai`), mounts it on `/srv/ai` (`nofail`, so a dead disk doesn't block boot) and comments out the old NFS mounts of the retired NAS `192.168.50.107`. It refuses any disk that has partitions or filesystem signatures, or holds `/`. Run it yourself (it needs `sudo`):
+```bash
+git clone https://github.com/tyndorael/homelab.git ~/homelab
+sudo ~/homelab/hosts/ai-pc/host/prepare-ai-disk.sh /dev/nvme0n1
+```
+
+Layout: `/srv/ai/ollama` (models), `/srv/ai/comfyui/run` (code + venv, rebuildable), `/srv/ai/comfyui/basedir` (models, custom nodes, input, output, workflows).
+
+## AI stack
+- **Ollama** keeps one model loaded (`OLLAMA_MAX_LOADED_MODELS=1`) and unloads it after `OLLAMA_KEEP_ALIVE` (10 min) so ComfyUI gets the VRAM back. Flash attention and a q8 KV cache roughly halve context memory. Models: `docker exec ollama ollama pull <model>`, `ollama list`, `ollama ps`. With 24 GB, 27–32B models in Q4 fit fully on the GPU.
+- **Open WebUI**: accounts and chats were migrated from v1. Sign-ups should stay off (*Admin Panel → Settings → General*). NPM proxy host: `ai.<domain>` → `http://192.168.50.207:3080`, websockets on.
+- **ComfyUI** ([mmartial/comfyui-nvidia-docker](https://github.com/mmartial/ComfyUI-Nvidia-Docker), CUDA 12.8 image, `USE_UV=true`). The first start builds the venv in `run/` (several minutes). Models, custom nodes and workflows from v1 were copied into `basedir/`. ComfyUI has **no login**: never port-forward it; NPM `comfy.<domain>` → `http://192.168.50.207:8188` (websockets on) is LAN/tailnet only.
+- **faster-whisper** serves Wyoming on 10300 for Home Assistant's voice pipeline (`base` model, English, as in v1).
+- Upgrade: bump the tags in `ai/compose.yaml`, then `docker compose pull && docker compose up -d` in `~/homelab/hosts/ai-pc/ai`.
+
+## First start
+```bash
+cd ~/homelab/hosts/ai-pc
+for s in ai portainer-agent dozzle-agent; do cp $s/.env.example $s/.env; done   # then edit each .env
+# portainer-agent/.env: same AGENT_SECRET as the Pi; dozzle-agent/data/certs: the Pi's cert pair
+for s in ai portainer-agent dozzle-agent; do (cd $s && docker compose up -d); done
+```
+
+## Wake-on-LAN
+Needs Ethernet: Wi-Fi cards don't wake the PC. Once a cable is in:
+1. BIOS: enable *Wake on LAN* / *Power On by PCI-E*, disable *ErP*.
+2. `ethtool enp5s0 | grep Wake-on` shows `g` (NetworkManager: `nmcli connection modify <conn> 802-3-ethernet.wake-on-lan magic`).
+3. Add the Ethernet MAC to UpSnap on the Pi (`upsnap.<domain>`), and a DHCP reservation for it.
