@@ -131,6 +131,22 @@
         href: https://qbittorrent.{{HOMEPAGE_VAR_DOMAIN}}
         siteMonitor: http://{{HOMEPAGE_VAR_UNRAID_IP}}:8080
 
+- AI:
+    - Open WebUI:
+        icon: open-webui.png
+        href: https://ai.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Local AI chat · Ollama on the RTX 3090
+        siteMonitor: http://{{HOMEPAGE_VAR_AI_IP}}:3080/health
+    - ComfyUI:
+        icon: comfyui.png
+        href: https://comfy.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Image generation (node workflows)
+        siteMonitor: http://{{HOMEPAGE_VAR_AI_IP}}:8188/system_stats
+    - silverwolf:
+        icon: mdi-expansion-card
+        description: AI PC · i7-11700K · RTX 3090 24 GB · Ubuntu
+        siteMonitor: https://{{HOMEPAGE_VAR_AI_IP}}:9001/ping
+
 - Home:
     - Home Assistant:
         icon: home-assistant.png

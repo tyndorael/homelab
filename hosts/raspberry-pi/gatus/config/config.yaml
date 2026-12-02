@@ -1,5 +1,5 @@
 # https://github.com/TwiN/gatus#configuration
-# Environment placeholders (DOMAIN, PI_IP, PI_TAILSCALE_IP, ROUTER_IP, PROXY_GATEWAY, UNRAID_IP, HA_IP) come from gatus/.env via compose.yaml.
+# Environment placeholders (DOMAIN, PI_IP, PI_TAILSCALE_IP, ROUTER_IP, PROXY_GATEWAY, UNRAID_IP, HA_IP, AI_IP) come from gatus/.env via compose.yaml.
 # Alerting is not configured yet: add an `alerting:` block (Telegram, ntfy, Discord…) and
 # `alerts:` per endpoint when you want notifications.
 
@@ -7,7 +7,7 @@ ui:
   title: Homelab status
   header: Homelab
   dashboard-heading: Homelab status
-  dashboard-subheading: Raspberry Pi (cyrene) and Unraid (herta)
+  dashboard-subheading: Raspberry Pi (cyrene), Unraid (herta) and AI PC (silverwolf)
   default-sort-by: group
 
 storage:
@@ -307,6 +307,41 @@ endpoints:
     client:
       timeout: 5s
     conditions: ["[STATUS] == 200"]
+
+  # --- AI PC (silverwolf), direct over the LAN ---
+  - name: Open WebUI
+    group: 9. AI (silverwolf)
+    url: "http://${AI_IP}:3080/health"
+    <<: *internal
+    conditions: ["[STATUS] == 200"]
+  - name: ComfyUI
+    group: 9. AI (silverwolf)
+    url: "http://${AI_IP}:8188/system_stats"
+    <<: *internal
+    conditions: ["[STATUS] == 200"]
+  - name: faster-whisper (Wyoming)
+    group: 9. AI (silverwolf)
+    url: "tcp://${AI_IP}:10300"
+    interval: 2m
+    conditions: ["[CONNECTED] == true"]
+  - name: silverwolf SSH
+    group: 5. Hosts
+    url: "tcp://${AI_IP}:22"
+    interval: 2m
+    conditions: ["[CONNECTED] == true"]
+  - name: silverwolf Portainer agent
+    group: 5. Hosts
+    url: "https://${AI_IP}:9001/ping"
+    interval: 1m
+    client:
+      timeout: 5s
+      insecure: true   # the agent's self-signed TLS cert
+    conditions: ["[STATUS] == 204"]
+  - name: silverwolf Dozzle agent
+    group: 5. Hosts
+    url: "tcp://${AI_IP}:7007"
+    interval: 2m
+    conditions: ["[CONNECTED] == true"]
 
   # --- Remote desktop ---
   - name: RustDesk ID server (hbbs)

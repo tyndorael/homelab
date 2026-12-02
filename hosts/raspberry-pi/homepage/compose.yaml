@@ -21,6 +21,7 @@ services:
       HOMEPAGE_VAR_PI_IP: ${PI_IP}
       HOMEPAGE_VAR_UNRAID_IP: ${UNRAID_IP}
       HOMEPAGE_VAR_HA_IP: ${HA_IP}
+      HOMEPAGE_VAR_AI_IP: ${AI_IP}
       # Widget credentials (empty = the widget shows an error until filled in .env)
       HOMEPAGE_VAR_NPM_USERNAME: ${NPM_USERNAME:-}
       HOMEPAGE_VAR_NPM_PASSWORD: ${NPM_PASSWORD:-}

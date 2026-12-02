@@ -80,7 +80,7 @@ make up HOST=raspberry-pi STACK=tailscale
 
 Then:
 - **NPM** (`http://<pi-ip>:81`): wildcard certificate `*.<domain>` via DNS challenge (DuckDNS today), one proxy host per service. Pi services are reachable by container name over the `proxy` network (`portainer:9443` https, `homepage:3000`) or by `192.168.50.106:<port>`; Unraid/Mac services by `LAN_IP:port`.
-- **Portainer** (`https://<pi-ip>:9443`): *Environments → Add → Agent* for Unraid (`<ip>:9001`), using the same `AGENT_SECRET`.
+- **Portainer** (`https://<pi-ip>:9443`): *Environments → Add → Agent* for Unraid and silverwolf (`<ip>:9001`), using the same `AGENT_SECRET`.
 - **AdGuard Home**: see [AdGuard Home](#adguard-home) below.
 - **Tailscale**: see [Tailscale](#tailscale) below.
 - Once everything is proxied by container name, set `ADMIN_BIND`, `PORTAINER_BIND`, `HOMEPAGE_BIND`, `GLANCE_BIND`, `ADGUARD_SETUP_BIND` and `ADGUARD_UI_BIND` to `127.0.0.1` and `make up` each stack, so the raw ports are no longer exposed on the LAN. **Done on cyrene (2026-10-14)**: from the LAN only 22 (SSH), 53 (DNS) and 80/443 (NPM) answer.
@@ -103,7 +103,7 @@ Same pattern for Portainer (`-L 9443:127.0.0.1:9443`, open `https://localhost:94
 - **Glance** (`glance.<domain>`) is the personal start page: search, weather, calendar, homelab blogs (noted.lol, Jeff Geerling, ServeTheHome), Hacker News, Lobsters, selfh.st, release notes for the homelab apps and a service monitor. Edit `glance/config/glance.yml` — it reloads on save, no restart needed. It's stateless and runs read-only, so it never writes to the SD card.
 
 ## Monitoring & logs
-- **Gatus** (`status.<domain>`) checks every service three ways: through NPM over HTTPS (also alerting on certificates with < 20 days left), directly on the `proxy` network, and DNS (local records, ad blocking, upstream), plus router, internet and Tailscale reachability. Checks live in `gatus/config/config.yaml` — edit, commit, `make up HOST=raspberry-pi STACK=gatus`. History is kept **in memory** (no SD writes) and resets on restart. Alerting is not configured yet; add an `alerting:` block (Telegram/ntfy/Discord) when wanted. Unraid (herta) is checked in *5. Hosts*, the Unraid media stack in *7. Media (herta)*, the Home Assistant VM in *8. Home Assistant (herta VM)*.
+- **Gatus** (`status.<domain>`) checks every service three ways: through NPM over HTTPS (also alerting on certificates with < 20 days left), directly on the `proxy` network, and DNS (local records, ad blocking, upstream), plus router, internet and Tailscale reachability. Checks live in `gatus/config/config.yaml` — edit, commit, `make up HOST=raspberry-pi STACK=gatus`. History is kept **in memory** (no SD writes) and resets on restart. Alerting is not configured yet; add an `alerting:` block (Telegram/ntfy/Discord) when wanted. Unraid (herta) and the AI PC (silverwolf) are checked in *5. Hosts*, the AI stack in *9. AI (silverwolf)*, the Unraid media stack in *7. Media (herta)*, the Home Assistant VM in *8. Home Assistant (herta VM)*.
 - **Dozzle** (`logs.<domain>`) streams container logs, read-only (actions and shell disabled), through its own socket proxy. Logs can contain secrets, so it requires a login. Create the user file once on the Pi. The password is read silently and piped in, so it never lands in shell history (don't use `docker run -it … > users.yml`: with a TTY the prompt and errors end up inside the file):
   ```bash
   mkdir -p ~/homelab/hosts/raspberry-pi/dozzle/data
@@ -112,7 +112,7 @@ Same pattern for Portainer (`-L 9443:127.0.0.1:9443`, open `https://localhost:94
     > ~/homelab/hosts/raspberry-pi/dozzle/data/users.yml; unset PW
   head -3 ~/homelab/hosts/raspberry-pi/dozzle/data/users.yml   # should start with "users:"
   ```
-  **Other hosts** run a Dozzle agent (`hosts/<host>/dozzle-agent`) and are listed in `REMOTE_AGENTS` in `dozzle/.env` (today: `192.168.50.153:7007|herta`). Hub and agents share a **private certificate pair** so agents accept only this Dozzle (the image's built-in cert is the same for everyone). Create/rotate it on the Pi and copy it to each agent:
+  **Other hosts** run a Dozzle agent (`hosts/<host>/dozzle-agent`) and are listed in `REMOTE_AGENTS` in `dozzle/.env` (today: `192.168.50.153:7007|herta,192.168.50.207:7007|silverwolf`). Hub and agents share a **private certificate pair** so agents accept only this Dozzle (the image's built-in cert is the same for everyone). Create/rotate it on the Pi and copy it to each agent:
   ```bash
   mkdir -p ~/homelab/hosts/raspberry-pi/dozzle/data/certs
   docker run --rm -v ~/homelab/hosts/raspberry-pi/dozzle/data/certs:/out amir20/dozzle:v11.3.2 \

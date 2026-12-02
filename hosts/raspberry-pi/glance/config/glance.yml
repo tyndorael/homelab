@@ -1,5 +1,5 @@
 # https://github.com/glanceapp/glance/blob/main/docs/configuration.md
-# Environment placeholders (DOMAIN, WEATHER_LOCATION, UNRAID_IP, HA_IP) come from glance/.env via compose.yaml. Saving this file reloads Glance.
+# Environment placeholders (DOMAIN, WEATHER_LOCATION, UNRAID_IP, HA_IP, AI_IP) come from glance/.env via compose.yaml. Saving this file reloads Glance.
 server:
   port: 8080
 
@@ -38,6 +38,9 @@ pages:
               - dgtlmoon/changedetection.io
               - binwiederhier/ntfy
               - seriousm4x/UpSnap
+              - ollama/ollama
+              - open-webui/open-webui
+              - comfyanonymous/ComfyUI
 
       - size: full
         widgets:
@@ -126,6 +129,14 @@ pages:
                 url: https://ha.${DOMAIN}
                 check-url: http://${HA_IP}/manifest.json
                 icon: di:home-assistant
+              - title: Open WebUI
+                url: https://ai.${DOMAIN}
+                check-url: http://${AI_IP}:3080/health
+                icon: di:open-webui
+              - title: ComfyUI
+                url: https://comfy.${DOMAIN}
+                check-url: http://${AI_IP}:8188/system_stats
+                icon: di:comfyui
 
           - type: bookmarks
             groups:

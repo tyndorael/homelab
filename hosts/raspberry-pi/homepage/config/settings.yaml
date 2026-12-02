@@ -13,3 +13,6 @@ layout:
   Media:
     style: row
     columns: 4
+  AI:
+    style: row
+    columns: 3
