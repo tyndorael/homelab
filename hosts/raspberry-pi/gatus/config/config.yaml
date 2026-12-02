@@ -123,6 +123,10 @@ endpoints:
     group: 1. Web (via NPM)
     url: "https://comfy.${DOMAIN}/system_stats"
     <<: *https
+  - name: File Browser (silverwolf)
+    group: 1. Web (via NPM)
+    url: "https://files.${DOMAIN}/health"
+    <<: *https
 
   # --- Containers directly over the proxy network (tells NPM problems apart from app problems) ---
   - name: homepage
@@ -325,6 +329,11 @@ endpoints:
   - name: ComfyUI
     group: 9. AI (silverwolf)
     url: "http://${AI_IP}:8188/system_stats"
+    <<: *internal
+    conditions: ["[STATUS] == 200"]
+  - name: File Browser
+    group: 9. AI (silverwolf)
+    url: "http://${AI_IP}:8090/health"
     <<: *internal
     conditions: ["[STATUS] == 200"]
   - name: faster-whisper (Wyoming)

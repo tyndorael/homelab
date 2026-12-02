@@ -137,6 +137,10 @@ pages:
                 url: https://comfy.${DOMAIN}
                 check-url: http://${AI_IP}:8188/system_stats
                 icon: di:comfyui
+              - title: File Browser
+                url: https://files.${DOMAIN}
+                check-url: http://${AI_IP}:8090/health
+                icon: di:filebrowser
 
           - type: bookmarks
             groups:

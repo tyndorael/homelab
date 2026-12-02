@@ -1,0 +1,35 @@
+# File Browser — web file manager for silverwolf's AI disk (files.<domain>): drop models, LoRAs and
+# input images for ComfyUI, browse/download what's there. Root = ${FILES_ROOT} (/srv/ai) at /srv.
+# Runs as 1000:1000 (the image's user), the owner of /srv/ai/comfyui; root-owned folders
+# (ollama/) are read-only for it. Its own state (settings.json + filebrowser.db) is in ./data.
+# First start creates user "admin" with a random password, printed once in the container log.
+name: filebrowser
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  filebrowser:
+    image: filebrowser/filebrowser:v2.63.23
+    container_name: filebrowser
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+    ports:
+      - "8090:80"   # NPM: files.<domain> -> 192.168.50.207:8090
+    volumes:
+      - ${FILES_ROOT:?set FILES_ROOT in .env}:/srv
+      - ./data/config:/config
+      - ./data/database:/database
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:   # the image's own /healthcheck.sh (GET /health)
+      test: ["CMD-SHELL", "/healthcheck.sh"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging: *logging

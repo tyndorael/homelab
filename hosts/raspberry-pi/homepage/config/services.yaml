@@ -142,6 +142,11 @@
         href: https://comfy.{{HOMEPAGE_VAR_DOMAIN}}
         description: Image generation (node workflows)
         siteMonitor: http://{{HOMEPAGE_VAR_AI_IP}}:8188/system_stats
+    - File Browser:
+        icon: filebrowser.png
+        href: https://files.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Files on silverwolf's AI disk (models, inputs)
+        siteMonitor: http://{{HOMEPAGE_VAR_AI_IP}}:8090/health
     - silverwolf:
         icon: mdi-expansion-card
         description: AI PC · i7-11700K · RTX 3090 24 GB · Ubuntu
