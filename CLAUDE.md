@@ -7,7 +7,7 @@ Docker Compose homelab, one folder per stack under `hosts/<host>/<stack>/`. Star
 |---|---|---|---|---|
 | Raspberry Pi 4 (microSD) | cyrene | 192.168.50.106 | `tyndorael@` | `~/homelab` (has `make`) |
 | Unraid 7.3 on Dell Precision 5820 | herta | 192.168.50.153 | `root@` | `/mnt/user/appdata/homelab` (no `make`, use `docker compose` in the stack folder) |
-| AI PC, Ubuntu, RTX 4090 | silverwolf | 192.168.50.207 | user TBD (SSH not enabled yet) | `~/homelab` (planned) |
+| AI PC, Ubuntu, RTX 4090 | silverwolf | 192.168.50.207 | user TBD (SSH not enabled yet) | `~/homelab` (planned); stacks in `hosts/ai-pc/` |
 | Home Assistant OS VM on herta | homeassistant | 192.168.50.217 | — | — |
 
 - SSH to every host with the key in `CLAUDE.local.md`, using `-o BatchMode=yes` and **always the IP** (old host keys exist for some names).
