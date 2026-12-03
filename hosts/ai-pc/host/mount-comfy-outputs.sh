@@ -31,16 +31,22 @@ chmod 600 "$CRED"
 
 echo "== fstab"
 mkdir -p "$MOUNT"
-OPTS="credentials=$CRED,uid=$OWNER_UID,gid=$OWNER_GID,file_mode=0664,dir_mode=0775,vers=3.1.1,_netdev,nofail,x-systemd.automount,x-systemd.mount-timeout=20"
-if ! grep -qE "[[:space:]]$MOUNT[[:space:]]" /etc/fstab; then
+OPTS="credentials=$CRED,uid=$OWNER_UID,gid=$OWNER_GID,file_mode=0664,dir_mode=0775,vers=3.1.1,noserverino,_netdev,nofail,x-systemd.automount,x-systemd.mount-timeout=20"
+# noserverino: Unraid's /mnt/user (FUSE) doesn't keep inode numbers stable, so with server inodes the
+# mount root turns into "Stale file handle" after a while. Re-running the script rewrites the line.
+LINE="$SRC $MOUNT cifs $OPTS 0 0"
+if ! grep -qxF "$LINE" /etc/fstab; then
   cp -a /etc/fstab "/etc/fstab.bak-$(date +%Y%m%d%H%M%S)"
-  echo "$SRC $MOUNT cifs $OPTS 0 0" >> /etc/fstab
+  grep -vE "[[:space:]]$MOUNT[[:space:]]" /etc/fstab > /etc/fstab.new || true
+  echo "$LINE" >> /etc/fstab.new
+  cat /etc/fstab.new > /etc/fstab && rm /etc/fstab.new
 fi
 systemctl daemon-reload
+umount -l "$MOUNT" 2>/dev/null || true   # drop a stale mount; the automount mounts it again with the new options
 systemctl restart remote-fs.target
 
 echo "== Test"
 ls "$MOUNT" >/dev/null   # triggers the automount
 findmnt -t cifs "$MOUNT"
 sudo -u "#$OWNER_UID" sh -c "touch '$MOUNT/.write-test' && rm '$MOUNT/.write-test'"
-echo "OK: now set COMFY_OUTPUT_DIR=$MOUNT in ai/.env and run docker compose up -d there"
+echo "OK. COMFY_OUTPUT_DIR=$MOUNT in ai/.env; restart ComfyUI so it sees the new mount: docker restart comfyui"

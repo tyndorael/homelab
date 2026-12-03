@@ -94,7 +94,8 @@ services:
       - ${COMFY_OUTPUT_DIR:-${AI_ROOT}/comfyui/basedir/output}:/basedir/output
     # no no-new-privileges: the entrypoint uses sudo once to switch to WANTED_UID/GID
     healthcheck:
-      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8188/system_stats >/dev/null || exit 1"]
+      # also fails when the output folder (herta's SMB share) is gone or stale
+      test: ["CMD-SHELL", "curl -fs http://127.0.0.1:8188/system_stats >/dev/null && ls /basedir/output >/dev/null || exit 1"]
       interval: 1m
       timeout: 10s
       retries: 3
