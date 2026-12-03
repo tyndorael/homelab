@@ -37,6 +37,7 @@ pages:
               - immich-app/immich
               - dgtlmoon/changedetection.io
               - dani-garcia/vaultwarden
+              - garethgeorge/backrest
               - binwiederhier/ntfy
               - seriousm4x/UpSnap
               - ollama/ollama

@@ -111,6 +111,10 @@ endpoints:
     group: 1. Web (via NPM)
     url: "https://vault.${DOMAIN}/alive"
     <<: *https
+  - name: Backrest
+    group: 1. Web (via NPM)
+    url: "https://backups.${DOMAIN}/"
+    <<: *https
   - name: ntfy
     group: 1. Web (via NPM)
     url: "https://ntfy.${DOMAIN}/v1/health"
@@ -326,6 +330,11 @@ endpoints:
   - name: herta Vaultwarden (direct)
     group: 5. Hosts
     url: "http://${UNRAID_IP}:8222/alive"
+    <<: *internal
+    conditions: ["[STATUS] == 200"]
+  - name: herta Backrest (direct)
+    group: 5. Hosts
+    url: "http://${UNRAID_IP}:9898/"
     <<: *internal
     conditions: ["[STATUS] == 200"]
 

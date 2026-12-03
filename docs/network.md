@@ -35,6 +35,7 @@ LAN `192.168.50.0/24`. Replace the TBD values as machines come online (keep this
 | Unraid | 2283 | Immich (photos) | LAN (via `photos.<domain>`) |
 | Unraid | 5000 | changedetection.io (website watcher) | LAN (via `changes.<domain>`) |
 | Unraid | 8222 | Vaultwarden (password manager) | LAN (via `vault.<domain>`); NPM only, clients need HTTPS |
+| Unraid | 9898 | Backrest (restic backups) | LAN (via `backups.<domain>`) |
 | Unraid | 8989 / 7878 / 9696 | Sonarr / Radarr / Prowlarr | LAN |
 | Unraid | 8080, 6881 tcp/udp | qBittorrent | LAN |
 | HA VM | 80 (8123 redirects to 80) | Home Assistant | LAN (via `ha.<domain>`) |

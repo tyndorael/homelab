@@ -1,0 +1,59 @@
+# Backrest — web UI and scheduler for restic (encrypted, deduplicated, incremental backups).
+# Repos and plans are configured in the UI (state in ./config/config.json); the recommended setup is in
+# hosts/unraid/README.md#backups-backrest. restic and rclone ship in the image; rclone uses herta's
+# config on the flash (/boot/config/rclone, the same `gdrive` remote as vaultwarden/offsite.sh).
+# appdata is read from a ZFS snapshot (cache/appdata@backrest, rotated by snapshot.sh from cron), so
+# SQLite and Postgres files are crash-consistent without stopping any container.
+name: backrest
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  backrest:
+    image: garethgeorge/backrest:v1.14.1
+    container_name: backrest
+    hostname: herta   # restic records it as the snapshot host
+    restart: unless-stopped
+    # Runs as root: it must read every appdata file (mixed owners, Postgres is 99:100 0700).
+    # All sources are mounted read-only. (Vaultwarden has its own off-site copy, vaultwarden/offsite.sh.)
+    environment:
+      TZ: ${TZ:-UTC}
+      BACKREST_PORT: 0.0.0.0:9898
+      BACKREST_DATA: /data
+      BACKREST_CONFIG: /config/config.json
+      XDG_CACHE_HOME: /cache
+      TMPDIR: /tmp
+      RCLONE_CONFIG: /rclone/rclone.conf
+    ports:
+      - "${BACKREST_PORT:-9898}:9898"
+    volumes:
+      - ./data:/data
+      - ./config:/config
+      - ./cache:/cache
+      # rclone refreshes its OAuth token into this file, so the folder is read-write.
+      - /boot/config/rclone:/rclone
+      # Local repositories (array) and the default restore target.
+      - ${BACKUP_ROOT:-/mnt/user/data/backups}/restic:/repos
+      - ${BACKUP_ROOT:-/mnt/user/data/backups}/restore:/restore
+      # --- Sources (read-only) ---
+      # ZFS snapshots of cache/appdata. rslave lets the snapshot that snapshot.sh mounts later appear here.
+      - type: bind
+        source: /mnt/cache/appdata/.zfs/snapshot
+        target: /sources/appdata-snapshots
+        read_only: true
+        bind:
+          propagation: rslave
+      - ${DATA_ROOT:-/mnt/user/data}/photos:/sources/photos:ro
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:9898/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging: *logging

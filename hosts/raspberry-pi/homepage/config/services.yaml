@@ -174,3 +174,9 @@
         href: https://vault.{{HOMEPAGE_VAR_DOMAIN}}
         description: Password manager · Bitwarden apps
         siteMonitor: http://{{HOMEPAGE_VAR_UNRAID_IP}}:8222/alive
+
+    - Backrest:
+        icon: backrest.png
+        href: https://backups.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Backups · restic → array + Google Drive
+        siteMonitor: http://{{HOMEPAGE_VAR_UNRAID_IP}}:9898

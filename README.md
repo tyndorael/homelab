@@ -8,7 +8,7 @@ Docker Compose definitions for a small homelab, one folder per stack, all state 
 | Host | Role | Stacks |
 |---|---|---|
 | [Raspberry Pi 4 · 8 GB · microSD](hosts/raspberry-pi/README.md) | Edge / control | `nginx-proxy-manager`, `portainer`, `homepage`, `glance`, `gatus`, `dozzle`, `termix`, `ntfy`, `upsnap`, `rustdesk`, `adguard-home`, `tailscale` + Cockpit on the host |
-| [Unraid · Dell Precision 5820 · 10GbE · herta](hosts/unraid/README.md) | Storage / media / VMs | `portainer-agent`, `media` (Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent); planned: Home Assistant OS VM |
+| [Unraid · Dell Precision 5820 · 10GbE · herta](hosts/unraid/README.md) | Storage / media / VMs | `portainer-agent`, `dozzle-agent`, `media` (Jellyfin, Navidrome, Sonarr, Radarr, Prowlarr, qBittorrent), `immich`, `changedetection`, `vaultwarden`, `backrest` + Home Assistant OS VM |
 | [AI PC · RTX 3090 · Ubuntu · silverwolf](hosts/ai-pc/README.md) | Local AI | `ai` (Ollama, Open WebUI, ComfyUI, faster-whisper), `portainer-agent`, `dozzle-agent` |
 
 ```

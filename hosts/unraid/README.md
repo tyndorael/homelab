@@ -8,6 +8,7 @@
 | `immich` | 2283 (`photos.<domain>`), see [Photos (Immich)](#photos-immich) |
 | `changedetection` | 5000 (`changes.<domain>`), see [Website watcher (changedetection.io)](#website-watcher-changedetectionio) |
 | `vaultwarden` | 8222 (`vault.<domain>`), see [Password manager (Vaultwarden)](#password-manager-vaultwarden) |
+| `backrest` | 9898 (`backups.<domain>`), see [Backups (Backrest)](#backups-backrest) |
 | `homeassistant` VM | 80 (8123 redirects), 4357 on `192.168.50.217` (`br0`), see [Home Assistant OS VM](#home-assistant-os-vm) |
 
 ## Hardware — Dell Precision 5820 Tower
@@ -87,7 +88,7 @@ Deployed on herta 2026-10-17 from `/mnt/user/appdata/homelab` (cache, exclusive 
 cd /mnt/user/appdata/homelab && git pull
 # .env files (gitignored): portainer-agent needs the Pi's AGENT_SECRET; dozzle-agent needs the
 # Pi's Dozzle cert pair in data/certs; media uses DATA_ROOT=/mnt/user/data.
-for s in portainer-agent dozzle-agent media immich changedetection vaultwarden; do (cd hosts/unraid/$s && docker compose up -d); done
+for s in portainer-agent dozzle-agent media immich changedetection vaultwarden backrest; do (cd hosts/unraid/$s && docker compose up -d); done
 ```
 Unraid has no `make`, so run `docker compose` inside each stack folder.
 
@@ -198,6 +199,77 @@ Any other rclone remote (Backblaze B2, S3…) works the same way: change only th
 
 Notes: the vault data is encrypted client-side with your master password, so the server (and its backups) only hold ciphertext. Mobile apps sync on open and pull-to-refresh; instant push would need a Bitwarden installation ID/key (`PUSH_*`), not set up.
 
+## Backups (Backrest)
+Added 2026-12-03. [Backrest](https://github.com/garethgeorge/backrest) 1.14.1 (GPL-3) is a web UI and scheduler for [restic](https://restic.net/): encrypted, deduplicated, incremental snapshots, browsable and restorable from the browser. Stack in [`backrest/`](backrest/compose.yaml), running as root with every source mounted read-only. restic and rclone ship in the image.
+
+**appdata is read from a ZFS snapshot**, not the live folder. [`backrest/snapshot.sh`](backrest/snapshot.sh) recreates `cache/appdata@backrest` at 02:50 ([`backrest-snapshot.cron`](backrest/backrest-snapshot.cron)); inside the container it is `/sources/appdata-snapshots/backrest`. A snapshot is crash-consistent, which SQLite (the *arr apps, Jellyfin, Navidrome, Vaultwarden) and Postgres (Immich) recover from like after a power cut, so nothing has to stop. The bind mount uses `rslave` propagation so the snapshot, auto-mounted after the container started, shows up inside it (tested 2026-12-03).
+
+| What | Source in the container | Repo | Why |
+|---|---|---|---|
+| `appdata` (whole `homelab/` checkout: every stack's state **and `.env` files**) | `/sources/appdata-snapshots/backrest` | `herta-local` + `gdrive` | The cache SSD is a single device; the array copy survives its death, Drive survives the house |
+| Immich (`/mnt/user/data/photos`) without `thumbs/`, `encoded-video/` | `/sources/photos` | `gdrive` | Originals + Immich's daily DB dumps are the only copy; the array already holds them, so no local repo |
+| Vaultwarden archives | — | — | Already off-site via [`vaultwarden/offsite.sh`](vaultwarden/offsite.sh), deliberately without restic (no password needed to restore) |
+
+Not backed up: `media/` (re-downloadable), `docs/` (**484 GB, see below**), Home Assistant (its own backups, [section 7](#7-backups)).
+
+**Google Drive is the limit.** The account has 15 GB in total and about 2 GB free (2026-12-03). appdata + photos fit today (under 1 GB), but Immich will outgrow it, and `docs/` never fits. For those, add a second off-site repo on Backblaze B2 (~6 USD/TB/month) or a bigger Google One plan: same rclone setup, another remote.
+
+### First deploy (as root on herta)
+```bash
+cd /mnt/user/appdata/homelab && git pull
+cd hosts/unraid/backrest
+cp .env.example .env
+mkdir -p data config cache /mnt/user/data/backups/restic /mnt/user/data/backups/restore
+./snapshot.sh                                              # first snapshot, so the source path exists
+cp backrest-snapshot.cron /boot/config/plugins/dynamix/ && update_cron
+docker compose up -d
+```
+NPM proxy host `backups.<domain>` → `http://192.168.50.153:9898`, wildcard cert, *Force SSL*, *HTTP/2*, websockets on.
+
+### Setup in the UI (`https://backups.<domain>`)
+1. First visit: instance ID **`herta`** (permanent, it tags every snapshot), then create the admin user (password manager).
+2. **Repositories → Add**. Each repo password encrypts the backups and **cannot be recovered**: generate it in Vaultwarden and also write it on paper with the Vaultwarden master password (a restore after losing herta starts with no Vaultwarden).
+
+   | Name | URI | Prune | Check |
+   |---|---|---|---|
+   | `herta-local` | `/repos/herta` | weekly (`0 4 * * 0`), max unused 10% | monthly (`0 5 1 * *`), read 5% of data |
+   | `gdrive` | `rclone:gdrive:homelab-backups/restic` | weekly (`30 4 * * 0`), max unused 10% | monthly (`30 5 1 * *`), read 2% of data |
+
+   `gdrive` is the remote vaultwarden/offsite.sh already uses (scope `drive.file`, config on the flash). If the UI says the repo doesn't exist, use *Initialize*.
+3. **Plans → Add**:
+
+   | Plan | Repo | Path | Schedule | Retention (daily / weekly / monthly) |
+   |---|---|---|---|---|
+   | `appdata-local` | `herta-local` | `/sources/appdata-snapshots/backrest` | `0 3 * * *` | 14 / 8 / 12 |
+   | `appdata-gdrive` | `gdrive` | `/sources/appdata-snapshots/backrest` | `30 3 * * *` | 7 / 4 / 6 |
+   | `photos-gdrive` | `gdrive` | `/sources/photos` | `0 4 * * *` | 7 / 4 / 12 |
+
+   Excludes for both appdata plans (regenerable caches):
+   ```
+   /sources/appdata-snapshots/backrest/homelab/hosts/unraid/media/config/jellyfin/cache
+   /sources/appdata-snapshots/backrest/homelab/hosts/unraid/immich/data/model-cache
+   /sources/appdata-snapshots/backrest/homelab/hosts/unraid/immich/data/thumbs
+   /sources/appdata-snapshots/backrest/homelab/hosts/unraid/backrest/cache
+   ```
+   Excludes for `photos-gdrive`: `/sources/photos/thumbs` and `/sources/photos/encoded-video`.
+4. **Stale-snapshot guard**, on both appdata plans: *Hooks → Add → Command*, condition **Snapshot start**, on error **Fatal** (hooks run with the image's busybox `sh`):
+   ```sh
+   f=/sources/appdata-snapshots/backrest/.backrest-stamp; test -f "$f" && test $(( $(date +%s) - $(stat -c %Y "$f") )) -lt 7200
+   ```
+   `snapshot.sh` touches that file just before snapshotting, so if the 02:50 rotation failed the backup fails (and the ntfy hook reports it) instead of saving yesterday's data again.
+5. **Error alerts to ntfy**, on each repo: *Hooks → Add → Command*, condition **Any error**, on error **Ignore**, with a publish token for the topic `backups` (token setup in the [Pi README](../raspberry-pi/README.md#notifications-ntfy)):
+   ```sh
+   curl -fsS -H "Authorization: Bearer tk_…" -H "Title: Backrest error" -H "Priority: high" --data-binary {{ .ShellEscape .Summary }} https://ntfy.<domain>/backups
+   ```
+6. Run each plan once (*Backup now*), then **test a restore**: browse a snapshot, restore one file to `/restore` (`/mnt/user/data/backups/restore` on herta).
+
+### Restore
+- **One file or folder**: in the UI, *Plan → snapshot → Browse → Restore* to `/restore`, or download it as an archive.
+- **A whole stack**: `docker compose down` in the stack folder, restore its folder (e.g. `homelab/hosts/unraid/immich`) to `/restore`, `rsync -a` it back into `/mnt/user/appdata/homelab/hosts/unraid/<stack>/`, `docker compose up -d`.
+- **herta is gone**: install restic and rclone anywhere, rebuild the `gdrive` remote ([Vaultwarden off-site](#password-manager-vaultwarden) steps 1–2), then `restic -r rclone:gdrive:homelab-backups/restic snapshots` with the repo password from paper and `restic restore <id> --target …`. Restore Vaultwarden first from its own archives to get the other passwords back.
+
+Logs: snapshot rotation in the syslog (`grep backrest-snapshot /var/log/syslog`), backups in the UI.
+
 ## SMB
 Only `data` is exported (Private, `tyndorael` Read/Write); macOS support (*fruit*), Bonjour and WSD discovery are on. Extra global settings live in [`host/samba/smb-extra.conf`](host/samba/smb-extra.conf), applied 2026-10-29:
 ```bash
@@ -215,7 +287,7 @@ On each Mac (optional): stop `.DS_Store` files on shares with `defaults write co
 - In Sonarr/Radarr use `/data/media/...` as root folders and qBittorrent saves to `/data/torrents/...` — identical paths in every container, no remote path mappings needed.
 - Consider routing qBittorrent through a VPN container (e.g. gluetun) before using public trackers.
 - qBittorrent seeding limits (*Options → BitTorrent → Seeding Limits*), set 2026-11-17 so disk 1 can spin down: ratio **2.0**, or **7 days** seeding, or **1 day** inactive, then **Stop**. Stopped torrents keep their files (the media copies are hardlinks). Unlimited seeding read from disk 1 all day and kept it awake. In `qBittorrent.conf` these are `Session\GlobalMaxRatio`, `GlobalMaxSeedingMinutes`, `GlobalMaxInactiveSeedingMinutes` and `ShareLimitAction`; edit the file only while the container is stopped.
-- Back up `appdata` with the **Appdata Backup** plugin, or `scripts/backup.sh` (see [docs/backups.md](../../docs/backups.md)).
+- `appdata`, photos and the Vaultwarden archives are backed up by [Backrest](#backups-backrest). The *Appdata Backup* plugin is installed but was never configured; it can be removed.
 
 ## Home Assistant OS VM
 Decided 2026-10-15: Home Assistant runs here as a **Home Assistant OS (HAOS) VM**, not on the Pi. HAOS keeps add-ons (Mosquitto, Zigbee2MQTT, ESPHome…), and its constant database writes stay off the Pi's SD card. Home Assistant Container was the alternative (no add-ons).
