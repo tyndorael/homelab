@@ -187,7 +187,14 @@ docker compose up -d
 ```bash
 cp /mnt/user/appdata/homelab/hosts/unraid/vaultwarden/vaultwarden-backup.cron /boot/config/plugins/dynamix/ && update_cron
 ```
-The mover takes the archive from the cache SSD to the array at 03:40, so a dead SSD doesn't take the backups with it. Results are in the syslog (`grep vaultwarden-backup /var/log/syslog`). Still missing for 3-2-1: an **off-site copy** of that folder; and, as a last resort, export the vault now and then from the web vault (*Tools → Export vault*, encrypted JSON) and keep it offline. Restore steps are in the script header.
+The mover takes the archive from the cache SSD to the array at 03:40, so a dead SSD doesn't take the backups with it. Results are in the syslog (`grep vaultwarden-backup /var/log/syslog`). Restore steps are in the script header.
+
+**Off-site copy (Google Drive)**: right after the backup, [`vaultwarden/offsite.sh`](vaultwarden/offsite.sh) runs `rclone copy --immutable` of that folder to `OFFSITE_TARGET` (`.env`), then `rclone check` that every local archive is there with the same hash. It never deletes or overwrites remotely, so Drive keeps every daily archive (a few KB each, megabytes per year); a deleted file still sits in Drive's trash for 30 days. The archives hold only the vault's ciphertext (encrypted with the master password) plus the server's JWT key, so no extra rclone encryption: a crypt password kept in the vault would be lost exactly when it's needed. rclone ships with Unraid; its config lives on the flash, since `/root` is RAM. One-time setup (OAuth needs a browser, so the token is made on the Mac):
+1. Mac: `brew install rclone`, then `rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ"` (scope `drive.file`: rclone only sees the files it creates, not the rest of your Drive). Sign in with Google in the browser; it prints a token JSON.
+2. herta (as root): `rclone config --config /boot/config/rclone/rclone.conf` → `n` new remote `gdrive`, storage `drive`, client_id/secret empty, scope `drive.file`, rest default, *Edit advanced config* `n`, *Use web browser* `n`, paste the token from step 1, *Shared Drive* `n`.
+3. `OFFSITE_TARGET=gdrive:homelab-backups/vaultwarden` in `vaultwarden/.env`, then run `offsite.sh` once by hand.
+
+Any other rclone remote (Backblaze B2, S3…) works the same way: change only the remote and `OFFSITE_TARGET`. As a last resort, export the vault now and then from the web vault (*Tools → Export vault*, encrypted JSON) and keep it offline.
 
 Notes: the vault data is encrypted client-side with your master password, so the server (and its backups) only hold ciphertext. Mobile apps sync on open and pull-to-refresh; instant push would need a Bitwarden installation ID/key (`PUSH_*`), not set up.
 

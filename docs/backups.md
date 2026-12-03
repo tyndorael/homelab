@@ -15,7 +15,7 @@ Follow 3-2-1: three copies, two different media, one off-site.
   ```cron
   30 3 * * * cd ~/homelab && scripts/backup.sh raspberry-pi portainer /mnt/backups/pi >> /tmp/backup.log 2>&1
   ```
-- **Vaultwarden** (herta): its own daily hot backup, `hosts/unraid/vaultwarden/backup.sh` → `/mnt/user/data/backups/vaultwarden` (see the [Unraid README](../hosts/unraid/README.md#password-manager-vaultwarden)).
+- **Vaultwarden** (herta): its own daily hot backup, `hosts/unraid/vaultwarden/backup.sh` → `/mnt/user/data/backups/vaultwarden`, copied off-site to Google Drive by `offsite.sh` (see the [Unraid README](../hosts/unraid/README.md#password-manager-vaultwarden)).
 - **Unraid**: the *Appdata Backup* plugin covers `/mnt/user/appdata` (including `homelab/`); add an off-site copy (e.g. Backblaze B2 via rclone/Duplicacy).
 
 ## Restore

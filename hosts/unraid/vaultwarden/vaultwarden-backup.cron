@@ -1,3 +1,4 @@
-# Daily Vaultwarden backup at 03:10, before the mover (03:40) moves it from the cache SSD to the array.
+# Daily Vaultwarden backup at 03:10, before the mover (03:40) moves it from the cache SSD to the array,
+# then the off-site copy (offsite.sh; skipped while OFFSITE_TARGET is empty).
 # Install on herta: cp this file to /boot/config/plugins/dynamix/ and run update_cron (survives reboots).
-10 3 * * * /mnt/user/appdata/homelab/hosts/unraid/vaultwarden/backup.sh 2>&1 | logger -t vaultwarden-backup
+10 3 * * * { d=/mnt/user/appdata/homelab/hosts/unraid/vaultwarden; $d/backup.sh && $d/offsite.sh; } 2>&1 | logger -t vaultwarden-backup
