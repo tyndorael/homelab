@@ -1,0 +1,47 @@
+# Vaultwarden — Bitwarden-compatible password manager server (Rust, SQLite, ~50 MB RAM).
+# Use the official Bitwarden apps (iOS, Android, browser extensions, desktop) with the server
+# URL https://vault.<domain>. Clients keep an encrypted offline copy, so reading works without the VPN.
+# HTTPS is required by the clients' crypto: always go through NPM (vault.<domain>), never the raw port.
+# Backups: backup.sh (daily via cron on herta), see hosts/unraid/README.md#password-manager-vaultwarden.
+name: vaultwarden
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.37.5
+    container_name: vaultwarden
+    restart: unless-stopped
+    # Run as nobody:users so ./data stays Unraid-owned; needs an unprivileged ROCKET_PORT.
+    user: "${PUID:-99}:${PGID:-100}"
+    environment:
+      TZ: ${TZ:-UTC}
+      DOMAIN: ${DOMAIN:?set DOMAIN=https://vault.<domain> in .env}
+      ROCKET_PORT: 8080
+      # true only while creating the first account(s); then false and `docker compose up -d`.
+      SIGNUPS_ALLOWED: ${SIGNUPS_ALLOWED:-false}
+      # Org invitations need SMTP, which isn't configured.
+      INVITATIONS_ALLOWED: "false"
+      SHOW_PASSWORD_HINT: "false"
+      # Empty = /admin panel disabled. To enable, put an argon2 hash here (see README).
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      # NPM sends the client IP in X-Real-IP (logged on failed logins).
+      IP_HEADER: X-Real-IP
+    ports:
+      - "${VAULTWARDEN_PORT:-8222}:8080"
+    volumes:
+      - ./data:/data
+    security_opt:
+      - no-new-privileges:true
+    # The image ships /healthcheck.sh (checks /alive on ROCKET_PORT) as its HEALTHCHECK.
+    healthcheck:
+      test: ["CMD", "/healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging: *logging

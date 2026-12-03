@@ -36,6 +36,7 @@ pages:
               - navidrome/navidrome
               - immich-app/immich
               - dgtlmoon/changedetection.io
+              - dani-garcia/vaultwarden
               - binwiederhier/ntfy
               - seriousm4x/UpSnap
               - ollama/ollama

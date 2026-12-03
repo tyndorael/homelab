@@ -168,3 +168,9 @@
         href: https://changes.{{HOMEPAGE_VAR_DOMAIN}}
         description: Website watcher · new products, restocks, prices
         siteMonitor: http://{{HOMEPAGE_VAR_UNRAID_IP}}:5000
+
+    - Vaultwarden:
+        icon: vaultwarden.png
+        href: https://vault.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Password manager · Bitwarden apps
+        siteMonitor: http://{{HOMEPAGE_VAR_UNRAID_IP}}:8222/alive

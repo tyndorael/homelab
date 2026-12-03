@@ -107,6 +107,10 @@ endpoints:
     group: 1. Web (via NPM)
     url: "https://changes.${DOMAIN}/"
     <<: *https
+  - name: Vaultwarden
+    group: 1. Web (via NPM)
+    url: "https://vault.${DOMAIN}/alive"
+    <<: *https
   - name: ntfy
     group: 1. Web (via NPM)
     url: "https://ntfy.${DOMAIN}/v1/health"
@@ -318,6 +322,11 @@ endpoints:
     interval: 1m
     client:
       timeout: 5s
+    conditions: ["[STATUS] == 200"]
+  - name: herta Vaultwarden (direct)
+    group: 5. Hosts
+    url: "http://${UNRAID_IP}:8222/alive"
+    <<: *internal
     conditions: ["[STATUS] == 200"]
 
   # --- AI PC (silverwolf), direct over the LAN ---

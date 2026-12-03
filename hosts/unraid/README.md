@@ -7,6 +7,7 @@
 | `media` | Jellyfin 8096 · Navidrome 4533 · Sonarr 8989 · Radarr 7878 · Prowlarr 9696 · qBittorrent 8080, 6881 tcp/udp |
 | `immich` | 2283 (`photos.<domain>`), see [Photos (Immich)](#photos-immich) |
 | `changedetection` | 5000 (`changes.<domain>`), see [Website watcher (changedetection.io)](#website-watcher-changedetectionio) |
+| `vaultwarden` | 8222 (`vault.<domain>`), see [Password manager (Vaultwarden)](#password-manager-vaultwarden) |
 | `homeassistant` VM | 80 (8123 redirects), 4357 on `192.168.50.217` (`br0`), see [Home Assistant OS VM](#home-assistant-os-vm) |
 
 ## Hardware — Dell Precision 5820 Tower
@@ -86,7 +87,7 @@ Deployed on herta 2026-10-17 from `/mnt/user/appdata/homelab` (cache, exclusive 
 cd /mnt/user/appdata/homelab && git pull
 # .env files (gitignored): portainer-agent needs the Pi's AGENT_SECRET; dozzle-agent needs the
 # Pi's Dozzle cert pair in data/certs; media uses DATA_ROOT=/mnt/user/data.
-for s in portainer-agent dozzle-agent media immich changedetection; do (cd hosts/unraid/$s && docker compose up -d); done
+for s in portainer-agent dozzle-agent media immich changedetection vaultwarden; do (cd hosts/unraid/$s && docker compose up -d); done
 ```
 Unraid has no `make`, so run `docker compose` inside each stack folder.
 
@@ -164,6 +165,32 @@ docker compose up -d
    - *Filters & Triggers → Only trigger when unique lines appear*: alerts on products never seen before, not on reordering.
    - Or set the watch type to **Re-stock & price detection** for a single product page.
    - Check interval: hours, not minutes, to stay polite and avoid getting blocked.
+## Password manager (Vaultwarden)
+Added 2026-12-03. [Vaultwarden](https://github.com/dani-garcia/vaultwarden) 1.37.5 (AGPL-3), a Bitwarden-compatible server: one container, SQLite, ~50 MB RAM. Stack in [`vaultwarden/`](vaultwarden/compose.yaml), running as `nobody:users`, state in `vaultwarden/data`. It lives on herta rather than the Pi because its data is the one thing that must not be lost (ZFS cache SSD + daily copies to the array, instead of a microSD card). Use the **official Bitwarden apps**; they keep an encrypted offline copy of the vault, so reading and autofill work away from home even with Tailscale off, and Tailscale is only needed to sync changes.
+
+**First deploy** (as root on herta):
+```bash
+cd /mnt/user/appdata/homelab/hosts/unraid/vaultwarden
+cp .env.example .env   # set DOMAIN=https://vault.<domain>, SIGNUPS_ALLOWED=true (only for step 2)
+mkdir -p data && chown 99:100 data
+docker compose up -d
+```
+1. NPM proxy host `vault.<domain>` → `http://192.168.50.153:8222`, wildcard cert, *Force SSL*, *HTTP/2*, websockets on (live sync between clients).
+2. Open `https://vault.<domain>` and **create your account** (and one per family member). The master password can't be recovered by anyone: write it down on paper too.
+3. Close signups: `SIGNUPS_ALLOWED=false` in `.env`, then `docker compose up -d`.
+4. In the web vault: *Settings → Security → Two-step login* → authenticator app (TOTP); save the **recovery code** on paper with the master password.
+5. Apps: Bitwarden on iOS/Android/desktop/browser → on the login screen pick *Self-hosted* and enter `https://vault.<domain>`. iOS: *Settings → General → AutoFill & Passwords* → Bitwarden. Import from another manager in the web vault (*Tools → Import data*).
+
+**Admin panel** (`/admin`) is off (`ADMIN_TOKEN` empty). To turn it on for a while: `docker exec -it vaultwarden /vaultwarden hash`, paste the `$argon2id$…` output in **single quotes** into `ADMIN_TOKEN` in `.env`, `docker compose up -d`; empty it again afterwards.
+
+**Backups**: [`vaultwarden/backup.sh`](vaultwarden/backup.sh) takes a hot SQLite snapshot (`sqlite3 .backup`, integrity-checked) plus attachments, sends, `rsa_key.pem` and `config.json` into `/mnt/user/data/backups/vaultwarden/vaultwarden-<date>.tar.gz` (root-only `700`, keeps 30). It runs daily at 03:10 from [`vaultwarden-backup.cron`](vaultwarden/vaultwarden-backup.cron), installed on the flash so it survives reboots:
+```bash
+cp /mnt/user/appdata/homelab/hosts/unraid/vaultwarden/vaultwarden-backup.cron /boot/config/plugins/dynamix/ && update_cron
+```
+The mover takes the archive from the cache SSD to the array at 03:40, so a dead SSD doesn't take the backups with it. Results are in the syslog (`grep vaultwarden-backup /var/log/syslog`). Still missing for 3-2-1: an **off-site copy** of that folder; and, as a last resort, export the vault now and then from the web vault (*Tools → Export vault*, encrypted JSON) and keep it offline. Restore steps are in the script header.
+
+Notes: the vault data is encrypted client-side with your master password, so the server (and its backups) only hold ciphertext. Mobile apps sync on open and pull-to-refresh; instant push would need a Bitwarden installation ID/key (`PUSH_*`), not set up.
+
 ## SMB
 Only `data` is exported (Private, `tyndorael` Read/Write); macOS support (*fruit*), Bonjour and WSD discovery are on. Extra global settings live in [`host/samba/smb-extra.conf`](host/samba/smb-extra.conf), applied 2026-10-29:
 ```bash

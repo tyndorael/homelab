@@ -1,0 +1,3 @@
+# Daily Vaultwarden backup at 03:10, before the mover (03:40) moves it from the cache SSD to the array.
+# Install on herta: cp this file to /boot/config/plugins/dynamix/ and run update_cron (survives reboots).
+10 3 * * * /mnt/user/appdata/homelab/hosts/unraid/vaultwarden/backup.sh 2>&1 | logger -t vaultwarden-backup
