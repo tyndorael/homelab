@@ -85,6 +85,7 @@ services:
       USE_UV: "true"                 # uv picks the torch build that matches the image's CUDA
       BASE_DIRECTORY: /basedir
       SECURITY_LEVEL: normal         # ComfyUI-Manager: installs from its registry only
+      LORA_MANAGER_SETTINGS_DIR: /basedir/user/__lora_manager   # keeps its settings (Civitai key) out of the container
     ports:
       - "8188:8188"   # no login in ComfyUI: LAN/tailnet only. NPM: comfy.<domain> -> 192.168.50.207:8188
     volumes:
