@@ -35,4 +35,4 @@ tar -czf "$archive.part" -C "$tmp" .
 mv "$archive.part" "$archive"
 
 ls -1t "$dest"/vaultwarden-*.tar.gz | tail -n +"$((keep + 1))" | xargs -r rm -f
-echo "Backup written: $archive ($(du -h "$archive" | cut -f1))"
+echo "Backup written: $archive ($(du -h --apparent-size "$archive" | cut -f1))"
