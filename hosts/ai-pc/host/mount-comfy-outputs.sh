@@ -30,6 +30,10 @@ fi
 chmod 600 "$CRED"
 
 echo "== fstab"
+# Release an existing (possibly stale) mount first: on a stale CIFS mount even `mkdir -p` fails.
+UNIT=$(systemd-escape -p "$MOUNT")
+systemctl stop "$UNIT.automount" "$UNIT.mount" 2>/dev/null || true
+while findmnt "$MOUNT" >/dev/null; do umount -l "$MOUNT" || break; done
 mkdir -p "$MOUNT"
 OPTS="credentials=$CRED,uid=$OWNER_UID,gid=$OWNER_GID,file_mode=0664,dir_mode=0775,vers=3.1.1,noserverino,_netdev,nofail,x-systemd.automount,x-systemd.mount-timeout=20"
 # noserverino: Unraid's /mnt/user (FUSE) doesn't keep inode numbers stable, so with server inodes the
@@ -42,7 +46,6 @@ if ! grep -qxF "$LINE" /etc/fstab; then
   cat /etc/fstab.new > /etc/fstab && rm /etc/fstab.new
 fi
 systemctl daemon-reload
-umount -l "$MOUNT" 2>/dev/null || true   # drop a stale mount; the automount mounts it again with the new options
 systemctl restart remote-fs.target
 
 echo "== Test"
