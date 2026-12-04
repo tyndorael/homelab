@@ -152,7 +152,7 @@ Added 2026-11-28. [UpSnap](https://github.com/seriousm4x/UpSnap) 5.7.3 (MIT) is 
   read -rs -p "UpSnap password: " PW; echo
   docker exec -e UPSNAP_HTTP_LISTEN= upsnap /app/upsnap superuser upsert <you@example.com> "$PW"; unset PW
   ```
-- Add a device: name, IP, MAC (`ip link` on the target) and netmask `255.255.255.0`. For shutdown, set a *shutdown command* such as `ssh -i /app/pb_data/ssh/id_ed25519 -o StrictHostKeyChecking=accept-new user@<ip> sudo systemctl poweroff`, with a dedicated key in `upsnap/data/ssh` and a sudoers rule limited to `systemctl poweroff`/`suspend` on the target.
+- Add a device: name, IP, MAC (`ip link` on the target) and netmask `255.255.255.0`. For shutdown, set a *shutdown command*: silverwolf uses `ssh -F /app/pb_data/ssh/config silverwolf`, with a dedicated key in `upsnap/data/ssh` that can only power it off (see [the AI PC README](../ai-pc/README.md#power-off-from-upsnap)).
 - The target needs WoL on: BIOS (*Wake on LAN* / *Power On by PCI-E*, *ErP* off) and the NIC (`ethtool <nic> | grep Wake-on` → `g`; persist with `wakeonlan: true` in netplan). Away from home, open UpSnap over Tailscale.
 
 ## Server admin

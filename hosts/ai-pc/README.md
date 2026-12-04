@@ -95,6 +95,16 @@ mkdir -p filebrowser/data
 for s in ai filebrowser portainer-agent dozzle-agent; do (cd $s && docker compose up -d); done
 ```
 
+## Power off from UpSnap
+UpSnap on the Pi (`upsnap.<domain>`) can shut this PC down over SSH. Until Ethernet is connected, turning it back on needs the power button.
+- The key is in `upsnap/data/ssh` on the Pi. Its line in `~/.ssh/authorized_keys` here starts with `restrict,from="192.168.50.106",command="sudo -n /usr/bin/systemctl poweroff"`, so it can only power off. **Any** connection with that key does it: don't use it to test SSH.
+- The sudo rule (once, with your password):
+  ```bash
+  cd ~/homelab/hosts/ai-pc/host
+  sudo visudo -cf upsnap-poweroff.sudoers && sudo install -m 440 -o root -g root upsnap-poweroff.sudoers /etc/sudoers.d/upsnap-poweroff
+  ```
+- *Shutdown command* of the device in UpSnap: `ssh -F /app/pb_data/ssh/config silverwolf`
+
 ## Wake-on-LAN
 Needs Ethernet: Wi-Fi cards don't wake the PC. Once a cable is in:
 1. BIOS: enable *Wake on LAN* / *Power On by PCI-E*, disable *ErP*.
